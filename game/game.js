@@ -35,6 +35,15 @@ let state;try{state=JSON.parse(localStorage.getItem(SAVE))}catch(e){}if(!valid(s
 let world=new World(state.map),mode='',battle=null,quiz=null,locked=false,keys=new Set(),touch=[0,0],lastInteract=null,saveTime=0,toastTimer,modalFocus=null,returnMode='',soundCtx=null;
 if(state.position&&world.canStand(state.position.x,state.position.y)){world.player={...state.position}}
 const worldCanvas=$('world'),ctx=worldCanvas.getContext('2d'),mini=$('mini'),mctx=mini.getContext('2d'),images=new Map();
+const labels=window.BuildingLabels;
+$('landmarks').innerHTML=Object.entries(labels).map(([kind,label])=>
+ '<button class="landmark" data-action="goto-building" data-kind="'+kind+'" style="--landmark-color:'+label.color+'"><span class="landmark-icon" aria-hidden="true">'+label.icon+'</span><span>'+R(label.text,label.reading.join(' '))+'</span></button>').join('');
+function resizeWorldCanvas(){
+ const small=window.matchMedia('(max-width: 680px)').matches;
+ worldCanvas.width=small?540:960;worldCanvas.height=small?360:540;
+}
+resizeWorldCanvas();window.addEventListener('resize',resizeWorldCanvas);
+
 function imageFor(id){if(!images.has(id)){let im=new Image();im.src=byId(id).art.sprite;images.set(id,im)}return images.get(id)}
 function save(){
  state.position={x:world.player.x,y:world.player.y};
@@ -226,6 +235,13 @@ document.addEventListener('click',e=>{
  case 'starter':if(!state.owned.length&&[1,2,3].includes(id)){let u=unit(id);state.owned.push(u);state.team=[u.uid];mode='';$('overlay').hidden=true;save();updateHUD();toast('冒險開始')}break;
  case 'close':close();break;
  case 'interact':interact();break;
+ case 'goto-building':{
+  let building=world.buildings.find(o=>o.kind===b.dataset.kind);
+  if(building){if(world.nearby()?.kind===building.kind)interact();
+   else if(!world.route(building.door.x,building.door.y))toast('目前無法前往');
+   else toast('前往'+labels[building.kind].text,'ㄑㄧㄢˊ ㄨㄤˇ '+labels[building.kind].reading.join(' '));
+  }break;
+ }
  case 'sound':state.settings.sound=!state.settings.sound;save();updateHUD();beep(600);break;
  case 'team':teamPanel();break;case 'bag':bagPanel();break;case 'dex':dexPanel();break;case 'maps':mapsPanel();break;case 'parent':parentPanel();break;
  case 'starter-select':starter();break;

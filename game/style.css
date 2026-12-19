@@ -53,3 +53,10 @@ h1,h2,h3,p{margin:0}h1{font-size:25px;letter-spacing:.08em;line-height:1.3}.topb
 @keyframes attack-frames{0%{background-position:0% 66.667%}25%{background-position:33.333% 66.667%}50%{background-position:66.667% 66.667%}75%,100%{background-position:100% 66.667%}}
 @keyframes hit-frames{0%{background-position:0% 100%}25%{background-position:33.333% 100%}50%{background-position:66.667% 100%}75%,100%{background-position:100% 100%}}
 @media(prefers-reduced-motion:reduce){.battle-sprite.ready{animation:none;background-position:0% 0%}}
+
+.stage canvas{aspect-ratio:auto}
+.landmarks{display:flex;flex-wrap:wrap;gap:7px;padding:0 15px 12px}
+.landmark{display:inline-flex;align-items:center;gap:7px;justify-content:center;background:#f3f7fb;border:1px solid #d4e0eb;border-radius:10px;padding:5px 10px;color:#2f4861;font-size:14px;font-weight:700;line-height:1.4}
+.landmark:hover{background:#e5eff9;border-color:var(--landmark-color)}
+.landmark-icon{display:grid;place-items:center;width:23px;height:23px;border-radius:7px;background:var(--landmark-color);color:#fff;font-size:15px}
+@media(max-width:680px){.landmarks{padding:0 9px 8px;gap:4px}.landmark{flex:1 1 40%;font-size:13px;padding:4px 6px}.control-strip{padding:8px}}
