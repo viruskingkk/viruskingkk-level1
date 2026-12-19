@@ -191,7 +191,7 @@ class World{
   }c.restore();
  }
  drawSign(c,b,w){
-  const label=buildingLabels[b.kind],cw=19,sw=label.text.length*cw+20,sh=37;
+  const label=buildingLabels[b.kind],cw=36,sw=label.text.length*cw+24,sh=43;
   c.save();c.translate(w/2,30);
   round(c,-sw/2+1,-sh+3,sw,sh,8,'#26364a55');
   round(c,-sw/2,-sh,sw,sh,8,label.color);
@@ -199,7 +199,7 @@ class World{
   c.textAlign='center';c.textBaseline='middle';
   for(let i=0;i<label.text.length;i++){
    let x=(i-(label.text.length-1)/2)*cw;
-   c.fillStyle='#476077';c.font='bold 9px "Microsoft JhengHei","Noto Sans TC",sans-serif';
+   c.fillStyle='#476077';c.font='bold 12px "Microsoft JhengHei","Noto Sans TC",sans-serif';
    c.fillText(label.reading[i],x,-sh+9);
    c.fillStyle=label.color;c.font='bold 17px "Microsoft JhengHei","Noto Sans TC",sans-serif';
    c.fillText(label.text[i],x,-sh+24);
@@ -249,10 +249,10 @@ class World{
   c.restore();
  }
  drawZoneLabel(c,z){
-  let [label,reading]=z.label,x=(z.x+.5)*T,y=(z.y+.5)*T,w=Math.max(76,label.length*23+12);
+  let [label,reading]=z.label,x=(z.x+.5)*T,y=(z.y+.5)*T,w=Math.max(92,label.length*23+12,reading.length*8+12);
   c.save();round(c,x-w/2,y-24,w,43,9,'#243a4ed0');round(c,x-w/2+2,y-22,w-4,39,7,'#fff7df');
   c.textAlign='center';c.textBaseline='middle';c.fillStyle='#36526b';
-  c.font='bold 11px "Microsoft JhengHei",sans-serif';c.fillText(reading,x,y-12);
+  c.font='bold 13px "Microsoft JhengHei",sans-serif';c.fillText(reading,x,y-12);
   c.font='bold 17px "Microsoft JhengHei",sans-serif';c.fillText(label,x,y+3);c.restore();
  }
 
@@ -301,9 +301,9 @@ class World{
    else if(o.kind==='npc')this.drawPerson(c,x,y,1,true,time/400);
    else if(o.kind==='trainer'){
     this.drawPerson(c,x,y,o.dir,false,o.phase,o.avatar,true);
-    let width=56;c.save();round(c,x-width/2,y-92,width,22,7,'#29486bde');c.textAlign='center';c.textBaseline='middle';
-    c.font='bold 8px "Microsoft JhengHei",sans-serif';c.fillStyle='#ffe9a5';c.fillText(o.reading,x,y-85);
-    c.font='bold 12px "Microsoft JhengHei",sans-serif';c.fillStyle='#fff';c.fillText(o.name,x,y-76);c.restore();
+    let width=92;c.save();round(c,x-width/2,y-96,width,28,7,'#29486bde');c.textAlign='center';c.textBaseline='middle';
+    c.font='bold 11px "Microsoft JhengHei",sans-serif';c.fillStyle='#ffe9a5';c.fillText(o.reading,x,y-88);
+    c.font='bold 12px "Microsoft JhengHei",sans-serif';c.fillStyle='#fff';c.fillText(o.name,x,y-77);c.restore();
    }
    else if(o.kind==='portal'){let s=Math.sin(time/380)*2;ellipse(c,x,y,18,7,'#30375845');ellipse(c,x,y-20,14+s,23,accent);ellipse(c,x,y-20,9,17,water);ellipse(c,x-3,y-25,3,9,'#ffffff95')}
    else if(o.kind==='player'){

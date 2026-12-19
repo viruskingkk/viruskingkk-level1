@@ -53,7 +53,7 @@ python3 -m http.server 8000
 | 三階段進化路線 | 10 |
 | 可遊玩考科題目 | 4,371 |
 
-包含捕捉、戰鬥動畫、圖鑑、自動存檔、家長報表與語音朗讀。除克漏字題型外，中文以注音呈現。語音功能取決於瀏覽器及裝置的中文語音支援。
+包含捕捉、戰鬥動畫、圖鑑、自動存檔、家長報表與語音朗讀。中文以較大注音呈現。克漏字題幹附注音，選項保留純文字。語音功能取決於瀏覽器及裝置的中文語音支援。
 
 ## 素材與內容
 
@@ -78,6 +78,7 @@ npx playwright install chromium
 node tests/browser.cjs
 node tests/curriculum-browser.cjs
 node tests/adventure-browser.cjs
+node tests/ruby-browser.cjs
 ```
 
 若已有 Chromium，可設定 `CHROMIUM_PATH` 指向執行檔。測試涵蓋練習、捕捉、道館、地圖切換、存檔、圖鑑與手機版畫面。

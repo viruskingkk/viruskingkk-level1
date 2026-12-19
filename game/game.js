@@ -207,9 +207,9 @@ function startQuiz(purpose,q){
 function renderQuiz(feedback=''){
  let q=quiz.q,cloze=q.kind==='cloze',fmt=s=>cloze?esc(s):R(s);
  let audio=q.kind==='listen',available=state.settings.voice&&'speechSynthesis' in window;
- let content='<div class="quiz-panel" data-question-id="'+q.id+'"><div class="muted">'+R('第'+q.grade+'年級 · '+q.subject)+'</div><div class="quiz-prompt">'+fmt(q.prompt)+'</div>'+visual(q);
+ let content='<div class="quiz-panel" data-question-id="'+q.id+'"><div class="muted">'+R('第'+q.grade+'年級 · '+q.subject)+'</div><div class="quiz-prompt">'+R(q.prompt)+'</div>'+visual(q);
  if(audio)content+=available?button('播放語音','speak','secondary small'):'<p>'+R('語音無法使用，請跳過這題。')+'</p>';
- else if(!cloze&&available)content+=button('朗讀題目','speak','secondary small');
+ else if(available)content+=button('朗讀題目','speak','secondary small');
  content+='<div class="answers" style="margin-top:10px">'+q.options.map((o,i)=>'<button class="answer" data-action="answer" data-index="'+i+'">'+fmt(o)+'</button>').join('')+'</div><div class="feedback" id="feedback" aria-live="polite">'+(feedback?fmt(feedback):'')+'</div></div>';
  content+=actions(button('結束練習','cancel-quiz','secondary'));
  if(audio)content+=actions(button('跳過','skip','secondary'));
