@@ -1,6 +1,6 @@
 # 寶貝冒險學園
 
-適合國小一年級的探索與學習遊戲。走訪地圖、捕捉寶貝，透過國語和數學題目發動技能，挑戰道館並升級進化。
+適合國小一至六年級的探索與學習遊戲。走訪地圖、捕捉寶貝，透過選定年級與科目的題目發動技能，挑戰道館並升級進化。
 
 ## 開始遊玩
 
@@ -18,10 +18,18 @@ python3 -m http.server 8000
 - 靠近人物或建築時按 E，或點選互動按鈕。深色草叢有機會遇見野生寶貝。
 - 解題後可攻擊或捕捉。到休息站恢復體力，到商店購買道具。
 - 挑戰道館可獲得徽章並開啟下一張地圖。隊伍可更換主戰夥伴。
-- 家長專區可選擇練習科目、查看答題統計、複習錯題、匯出存檔或重設進度。
+- 家長專區可選擇一至六年級、單一科目或混合練習，查看各年級科目統計、複習範圍內錯題、匯出存檔或重設進度。選擇會自動儲存。
 - 進度自動儲存在目前瀏覽器。更換裝置、瀏覽器或網站網址時，原有進度不會自動同步。
 
-## V1.0 內容
+## 加強版題庫
+
+共 2,630 題。沿用一年級國語與數學各 500 題，新增 1,630 題。依年級提供國語、數學、生活或社會與自然科學、藝術、綜合活動、健康與體育、英語及語文選修題。資訊素養為跨領域補充。低年級英語為延伸練習。
+
+本土語文目前含臺灣台語、客語詞例，新住民語文以越南語入門為主。臺灣手語目前提供溝通與文化認識題，尚無手語影片辨識題。題目為原創練習，未涵蓋各語別完整教材，也未經教師逐題審定。
+
+課程分類參考[國家教育研究院課綱資料](https://www.naer.edu.tw/)；語詞參考[教育部臺灣台語常用詞辭典](https://sutian.moe.edu.tw/)、[臺灣客語辭典](https://hakkadict.moe.edu.tw/)。
+
+## 遊戲內容
 
 | 項目 | 數量 |
 |---|---:|
@@ -44,7 +52,7 @@ python3 -m http.server 8000
 ## 開發與驗證
 
 ```sh
-node --test tests/game.test.cjs
+node --test tests/*.test.cjs
 python3 tools/validate.py
 ```
 
@@ -54,11 +62,14 @@ python3 tools/validate.py
 npm install --no-save playwright
 npx playwright install chromium
 node tests/browser.cjs
+node tests/curriculum-browser.cjs
 ```
 
 若已有 Chromium，可設定 `CHROMIUM_PATH` 指向執行檔。測試涵蓋練習、捕捉、道館、地圖切換、存檔、圖鑑與手機版畫面。
 
 `python3 tools/build_game_data.py` 可重建題庫與注音資料，需 Python 和 ICU。素材重建另需 Pillow、NumPy 與 ImageMagick 7。
+
+執行 `python3 tools/build_curriculum.py` 可重建分年級題庫與注音。題目原稿位於 `tools/curriculum_topics.py`。
 
 ## 靜態網站
 

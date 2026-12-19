@@ -1,6 +1,9 @@
 (function(){
 'use strict';
-const D=window.GAME_DATA,$=id=>document.getElementById(id);
+const D=window.GAME_DATA,C=window.CURRICULUM_DATA,$=id=>document.getElementById(id);
+Object.assign(D.readings,C.readings);
+const QUESTIONS=[...D.questions.map(q=>({...q,grade:1})),...C.questions];
+const questionById=new Map(QUESTIONS.map(q=>[q.id,q]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const han=/[\u3400-\u9fff]+/g;
 function R(s,reading){
@@ -29,9 +32,13 @@ function button(label,action,cls='primary',attrs=''){return '<button class="'+cl
 const SAVE='creature-adventure-v1',byId=id=>D.creatures[id-1],maxHp=u=>{let s=byId(u.id).stats;return s.base_hp+(u.level-1)*s.hp_per_level},
  atk=u=>{let s=byId(u.id).stats;return s.base_attack+(u.level-1)*s.attack_per_level},need=l=>16+l*5;
 function unit(id,level=1){let u={uid:window.crypto?.randomUUID?window.crypto.randomUUID():Date.now()+'-'+Math.random(),id,level,xp:0,hp:0};u.hp=maxHp(u);return u}
-function fresh(){return {version:1,map:0,unlocked:0,badges:[],owned:[],team:[],bag:{balls:15,potions:3,coins:30},stats:{total:0,correct:0,subjects:{國語:[0,0],數學:[0,0]},kinds:{},wrong:[]},quests:[],settings:{subject:'all',sound:false,voice:true},position:null}}
+function fresh(){return {version:1,map:0,unlocked:0,badges:[],owned:[],team:[],bag:{balls:15,potions:3,coins:30},stats:{total:0,correct:0,subjects:{國語:[0,0],數學:[0,0]},byGrade:{},kinds:{},wrong:[]},quests:[],settings:{grade:1,subject:'all',sound:false,voice:true},position:null}}
 function valid(s){return s&&s.version===1&&Array.isArray(s.owned)&&Array.isArray(s.team)&&Array.isArray(s.badges)&&s.bag&&s.stats&&s.settings&&s.map>=0&&s.map<10&&s.unlocked>=0&&s.unlocked<10&&s.owned.every(u=>byId(u.id)&&u.level>=1&&u.level<=50&&typeof u.uid==='string')&&s.team.every(id=>s.owned.some(u=>u.uid===id))}
 let state;try{state=JSON.parse(localStorage.getItem(SAVE))}catch(e){}if(!valid(state))state=fresh();
+if(![1,2,3,4,5,6].includes(state.settings.grade))state.settings.grade=1;
+if(!C.subjects[state.settings.grade].includes(state.settings.subject))state.settings.subject='all';
+if(!state.stats.byGrade)state.stats.byGrade={1:JSON.parse(JSON.stringify(state.stats.subjects||{}))};
+state.stats.subjects=state.stats.subjects||{};state.stats.kinds=state.stats.kinds||{};state.stats.wrong=state.stats.wrong||[];
 let world=new World(state.map),mode='',battle=null,quiz=null,locked=false,keys=new Set(),touch=[0,0],lastInteract=null,saveTime=0,toastTimer,modalFocus=null,returnMode='',soundCtx=null;
 if(state.position&&world.canStand(state.position.x,state.position.y)){world.player={...state.position}}
 const worldCanvas=$('world'),ctx=worldCanvas.getContext('2d'),mini=$('mini'),mctx=mini.getContext('2d'),images=new Map();
@@ -122,7 +129,7 @@ function renderBattle(effect=''){
   source.classList.add('lunge');target.classList.add('shake');let spark=document.createElement('span');spark.className='spark';let fx=byId(effect==='attack'?u.id:b.enemy).animation;spark.textContent=({leaves:'❧',water:'◉',crystal:'◆',candy:'✿',ice:'❄',fire:'✦',rainbow:'✧',sand:'✦',moon:'☾',stars:'★'})[byId(effect==='attack'?u.id:b.enemy).fx]||'✦';spark.style.color=fx.color;scene.append(spark)}
 }
 function pickQuestion(){
- let subject=state.settings.subject,pool=D.questions.filter(q=>subject==='all'||q.subject===subject);
+ let {grade,subject}=state.settings,pool=QUESTIONS.filter(q=>q.grade===grade&&(subject==='all'||q.subject===subject));
  let recent=pickQuestion.recent||[];let fresh=pool.filter(q=>!recent.includes(q.id));if(!fresh.length)fresh=pool;
  let q=fresh[Math.floor(Math.random()*fresh.length)];pickQuestion.recent=[q.id,...recent].slice(0,35);return q;
 }
@@ -141,14 +148,14 @@ function visual(q){let v=q.visual;if(q.icon)return '<div class="quiz-icon">'+esc
  if(v.type==='pattern')return '<div class="quiz-visual">'+v.sequence.map(x=>'<span class="shape">'+shapeSymbol[x]+'</span>').join('')+' <span class="shape">?</span></div>';
  return '';
 }
-function speak(s){if(!state.settings.voice)return false;if('speechSynthesis' in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(s);u.lang='zh-TW';u.rate=.8;u.onerror=()=>toast('語音無法使用，請跳過這題。');speechSynthesis.speak(u);return true}return false}
+function speak(s,lang='zh-TW'){if(!state.settings.voice)return false;if('speechSynthesis' in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(s);u.lang=lang;u.rate=.8;u.onerror=()=>toast('語音無法使用，請跳過這題。');speechSynthesis.speak(u);return true}return false}
 function startQuiz(purpose,q){
  quiz={q:q||pickQuestion(),purpose,tries:0,recorded:false};returnMode=purpose==='practice'?'parent':'';renderQuiz();
 }
 function renderQuiz(feedback=''){
  let q=quiz.q,cloze=q.kind==='cloze',fmt=s=>cloze?esc(s):R(s);
  let audio=q.kind==='listen',available=state.settings.voice&&'speechSynthesis' in window;
- let content='<div class="quiz-panel" data-question-id="'+q.id+'"><div class="muted">'+R(q.subject)+'</div><div class="quiz-prompt">'+fmt(q.prompt)+'</div>'+visual(q);
+ let content='<div class="quiz-panel" data-question-id="'+q.id+'"><div class="muted">'+R('第'+q.grade+'年級 · '+q.subject)+'</div><div class="quiz-prompt">'+fmt(q.prompt)+'</div>'+visual(q);
  if(audio)content+=available?button('播放語音','speak','secondary small'):'<p>'+R('語音無法使用，請跳過這題。')+'</p>';
  else if(!cloze&&available)content+=button('朗讀題目','speak','secondary small');
  content+='<div class="answers" style="margin-top:10px">'+q.options.map((o,i)=>'<button class="answer" data-action="answer" data-index="'+i+'">'+fmt(o)+'</button>').join('')+'</div><div class="feedback" id="feedback" aria-live="polite">'+(feedback?fmt(feedback):'')+'</div></div>';
@@ -158,6 +165,8 @@ function renderQuiz(feedback=''){
 }
 function record(q,correct){
  state.stats.total++;if(correct)state.stats.correct++;
+ let gradeStats=state.stats.byGrade[q.grade]||(state.stats.byGrade[q.grade]={});
+ let gs=gradeStats[q.subject]||(gradeStats[q.subject]=[0,0]);gs[0]++;if(correct)gs[1]++;
  let sub=state.stats.subjects[q.subject]||(state.stats.subjects[q.subject]=[0,0]);sub[0]++;if(correct)sub[1]++;
  let k=state.stats.kinds[q.kind]||(state.stats.kinds[q.kind]=[0,0]);k[0]++;if(correct)k[1]++;
  if(!correct&&!state.stats.wrong.includes(q.id))state.stats.wrong.push(q.id);
@@ -217,11 +226,15 @@ function mapsPanel(){
 }
 const kindLabels={listen:'聽音選詞',picture:'看圖選詞',cloze:'克漏字',category:'詞語分類',order:'句子排序',reading:'短文閱讀',count:'數數',compare:'數字比較',add:'加法',subtract:'減法',word:'生活應用',clock:'時鐘',time:'時間',money:'錢幣',shape:'圖形',pattern:'規律'};
 function parentPanel(){
- let s=state.stats,percent=(a,b)=>a?Math.round(b/a*100)+'%':'—';
- let rows=Object.entries(s.kinds).sort((a,b)=>(a[1][1]/a[1][0])-(b[1][1]/b[1][0])).slice(0,5).map(([k,v])=>'<div class="list-row"><span>'+R(kindLabels[k]||k)+'</span><strong>'+percent(...v)+'</strong></div>').join('');
+ const s=state.stats,{grade,subject}=state.settings,percent=(a,b)=>a?Math.round(b/a*100)+'%':'—';
+ const subjects=C.subjects[grade],scope=QUESTIONS.filter(q=>q.grade===grade&&(subject==='all'||q.subject===subject));
+ const choice=(action,value,label,selected)=>'<button class="secondary small '+(selected?'selected':'')+'" data-action="'+action+'" data-value="'+esc(value)+'" aria-pressed="'+selected+'">'+R(label)+'</button>';
+ const rows=subjects.map(name=>{const v=s.byGrade?.[grade]?.[name]||[0,0];return '<div class="list-row"><span>'+R(name)+'</span><strong>'+v[0]+' · '+percent(...v)+'</strong></div>'}).join('');
  show('家長專區','<div class="stat-grid"><div class="stat-box">'+R('答題數')+'<b>'+s.total+'</b></div><div class="stat-box">'+R('正確率')+'<b>'+percent(s.total,s.correct)+'</b></div></div>'+
- '<div class="list-row"><span>'+R('國語')+'</span>'+percent(...s.subjects.國語)+'</div><div class="list-row"><span>'+R('數學')+'</span>'+percent(...s.subjects.數學)+'</div>'+rows+
- '<div class="setting"><span>'+R('題目範圍')+'</span><div class="subject-choices">'+[['all','混合'],['國語','國語'],['數學','數學']].map(([v,label])=>'<button class="secondary small '+(state.settings.subject===v?'selected':'')+'" data-action="subject" data-value="'+v+'" aria-pressed="'+(state.settings.subject===v)+'">'+R(label)+'</button>').join('')+'</div></div>'+
+ '<div class="setting"><span>'+R('選擇年級')+'</span><div class="subject-choices">'+[1,2,3,4,5,6].map(g=>choice('grade',g,'第'+g+'年級',grade===g)).join('')+'</div></div>'+
+ '<div class="setting"><span>'+R('選擇科目')+'</span><div class="subject-choices">'+[['all','混合'],...subjects.map(n=>[n,n])].map(([v,n])=>choice('subject',v,n,subject===v)).join('')+'</div></div>'+
+ '<p class="muted">'+R('可用題數')+' '+scope.length+'</p>'+
+ '<details class="grade-report"><summary>'+R('本年級學習報表')+'</summary>'+rows+'</details>'+
  '<div class="setting"><label><input type="checkbox" id="voice" '+(state.settings.voice?'checked':'')+'> '+R('語音朗讀')+'</label></div>'+
  actions(button('開始練習','practice'),button('錯題複習','wrong-review','secondary'),button('匯出存檔','export','secondary'),button('重設進度','reset-confirm','danger')),'parent');
  $('voice').onchange=e=>{state.settings.voice=e.target.checked;save()};
@@ -259,11 +272,12 @@ document.addEventListener('click',e=>{
  case 'capture':if(state.bag.balls>0)startQuiz('capture');else toast('捕捉球不足');break;
  case 'flee':battle=null;close();toast('已離開對戰');break;
  case 'answer':answer(i);break;
- case 'speak':if(quiz&&!speak(quiz.q.speech||quiz.q.prompt))toast('語音無法使用');break;
+ case 'speak':if(quiz&&!speak(quiz.q.speech||quiz.q.prompt,quiz.q.kind==='sentence'?'en-US':'zh-TW'))toast('語音無法使用');break;
  case 'skip':case 'cancel-quiz':if(battle){quiz=null;renderBattle()}else if(returnMode==='parent'){quiz=null;parentPanel()}else close();break;
+ case 'grade':state.settings.grade=Number(b.dataset.value);if(!C.subjects[state.settings.grade].includes(state.settings.subject))state.settings.subject='all';save();parentPanel();break;
  case 'subject':state.settings.subject=b.dataset.value;save();parentPanel();break;
  case 'practice':startQuiz('practice');break;
- case 'wrong-review':{let q=D.questions.find(q=>state.stats.wrong.includes(q.id));if(q)startQuiz('practice',q);else toast('目前沒有錯題');break}
+ case 'wrong-review':{let q=state.stats.wrong.map(id=>questionById.get(id)).find(q=>q&&q.grade===state.settings.grade&&(state.settings.subject==='all'||q.subject===state.settings.subject));if(q)startQuiz('practice',q);else toast('目前沒有錯題');break}
  case 'reset-confirm':resetConfirm();break;
  case 'reset':state=fresh();world.load(0);battle=null;quiz=null;mode='';save();updateHUD();starter();break;
  case 'export':{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='adventure-save.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}
