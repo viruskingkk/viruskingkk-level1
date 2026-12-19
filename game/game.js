@@ -8,7 +8,13 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const han=/[\u3400-\u9fff]+/g;
 function R(s,reading){
  const text=String(s);let pos=0;
- function run(chars,syll){let a=[...chars];return a.map((ch,i)=>'<ruby>'+esc(ch)+'<rt>'+esc(syll[i]||D.readings[ch]?.[0]||'')+'</rt></ruby>').join('')}
+ function run(chars,syll){return [...chars].map((ch,i)=>{
+  const sound=syll[i]||D.readings[ch]?.[0]||'',tone=(sound.match(/[ˊˇˋ˙]/)||[])[0]||'';
+  const letters=[...sound.replace(/[ˊˇˋ˙]/g,'')];
+  if(!letters.length)return esc(ch);
+  return '<ruby class="zhuyin-ruby"><span class="ruby-base">'+esc(ch)+'</span><rt><span class="zy-letters">'+
+   letters.map(l=>'<span>'+esc(l)+'</span>').join('')+'</span>'+(tone?'<span class="zy-tone '+(tone==='˙'?'zy-neutral':'')+'">'+esc(tone)+'</span>':'')+'</rt></ruby>';
+ }).join('')}
  if(reading)return run(text,reading.split(' '));
  let out='',m;han.lastIndex=0;
  while((m=han.exec(text))){out+=esc(text.slice(pos,m.index));out+=run(m[0],D.readings[m[0]]||[]);pos=m.index+m[0].length}

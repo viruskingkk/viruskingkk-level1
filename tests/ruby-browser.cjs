@@ -18,6 +18,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
    assert.equal(await p.locator('.answer ruby').count(),0);
    let size=await p.locator('.quiz-prompt rt').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize));
    assert.ok(size>=12, 'readings should be at least 12px');
+   const placement=await p.locator('.quiz-prompt ruby').first().evaluate(el=>{
+    const base=el.querySelector('.ruby-base').getBoundingClientRect(),reading=el.querySelector('rt').getBoundingClientRect();
+    return {baseRight:base.right,readingLeft:reading.left,readingHeight:reading.height};
+   });
+   assert.ok(placement.readingLeft>=placement.baseRight-1 && placement.readingHeight>0,'readings should sit beside characters');
+
    const dimensions=await p.evaluate(()=>({w:innerWidth,x:scrollX,client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll('body *')].map(e=>({tag:e.tagName,cls:e.className,r:Math.round(e.getBoundingClientRect().right+scrollX),l:Math.round(e.getBoundingClientRect().left+scrollX)})).filter(e=>e.r+scrollX>innerWidth+1||e.l+scrollX< -1).slice(0,20)}));
    if(dimensions.scroll>dimensions.w)console.log(dimensions);
    assert.ok(dimensions.scroll<=dimensions.w);
