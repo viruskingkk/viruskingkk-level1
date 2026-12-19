@@ -1,43 +1,65 @@
-# 寶貝冒險學園角色素材
+# 寶貝冒險學園
 
-本專案提供國小一年級冒險遊戲的角色素材與資料。
+適合國小一年級的探索與學習遊戲。走訪地圖、捕捉寶貝，透過國語和數學題目發動技能，挑戰道館並升級進化。
 
-## 內容
+## 開始遊玩
 
-- `assets/sprites/` 包含 500 張個別透明 PNG，每張 192 × 192。
-- `assets/animations/` 包含 500 張 WebP 逐格圖集，每張 768 × 768，採 4 × 4 排列。
-- `assets/source/` 保留 50 張原始合輯，第 44 批已重新產生並清理透明背景。
-- `data/creatures.json` 與 `data/creatures.csv` 包含角色資料、注音、技能、稀有度、地圖、數值及進化條件。
-- `data/crops.json` 記錄原圖裁切範圍。
-- `index.html` 可離線瀏覽圖鑑並播放動畫。請保留 assets 目錄的相對位置。
-
-## 動畫圖集
-
-每格 192 × 192，依左至右、由上至下讀取。索引從 0 開始。
-
-| 動作 | 格號 | 每格時間 |
-|---|---|---:|
-| 待機 | 0–3 | 180 ms |
-| 移動 | 4–7 | 100 ms |
-| 攻擊 | 8–11 | 100 ms |
-| 受擊 | 12–15 | 110 ms |
-
-動畫使用原圖變形與位移產生逐格素材。攻擊粒子可依 JSON 的 animation.type 與 color 在遊戲中繪製。
-
-## 資料與驗收
-
-10 條三階段進化路線共 30 筆，其餘 470 筆為獨立種類。名稱與技能注音採自動轉換後依台灣國語用法校訂，包含將動物「獺」統一標為 ㄊㄚˋ。
-
-注音參考教育部《國語辭典簡編本》[獺](https://dict.concised.moe.edu.tw/dictView.jsp?ID=9960)、[泡](https://dict.concised.moe.edu.tw/dictView.jsp?ID=2711)、[蘚](https://dict.concised.moe.edu.tw/dictView.jsp?ID=27435)、[露珠](https://dict.concised.moe.edu.tw/dictView.jsp?ID=15378)。創作名稱中的多音字依語意選讀。正式教材仍建議進行教師審稿。
-
-圖像為生成素材，已進行格線裁切、透明度處理與抽查修整。少數裝飾可能跨格，造型也可能與名稱不完全相符。逐格動畫為程式變形版本，正式遊戲可再依角色製作手繪動作。
-
-## 開發工具
-
-`python3 tools/validate.py` 核對資料與素材。重新建置需要 Python、Pillow、NumPy 及 ImageMagick 7。
+保留整個專案目錄，直接用瀏覽器開啟 `index.html`。也可以在專案目錄啟動本機伺服器。
 
 ```sh
-python3 tools/build_assets.py
-python3 tools/build_preview.py
+python3 -m http.server 8000
+```
+
+開啟 [http://localhost:8000](http://localhost:8000)。Windows 若使用 Python 啟動器，可改用 `py -m http.server 8000`。
+
+## 操作
+
+- 選擇起始夥伴後，使用 WASD、方向鍵或點擊地面移動。手機可使用方向按鈕。
+- 靠近人物或建築時按 E，或點選互動按鈕。深色草叢有機會遇見野生寶貝。
+- 解題後可攻擊或捕捉。到休息站恢復體力，到商店購買道具。
+- 挑戰道館可獲得徽章並開啟下一張地圖。隊伍可更換主戰夥伴。
+- 家長專區可選擇練習科目、查看答題統計、複習錯題、匯出存檔或重設進度。
+- 進度自動儲存在目前瀏覽器。更換裝置、瀏覽器或網站網址時，原有進度不會自動同步。
+
+## V1.0 內容
+
+| 項目 | 數量 |
+|---|---:|
+| 地圖與道館 | 各 10 |
+| 寶貝 | 500 |
+| 三階段進化路線 | 10 |
+| 國語題目 | 500 |
+| 數學題目 | 500 |
+
+包含捕捉、戰鬥動畫、圖鑑、自動存檔、家長報表與語音朗讀。除克漏字題型外，中文以注音呈現。語音功能取決於瀏覽器及裝置的中文語音支援。
+
+## 素材與內容
+
+- `assets/sprites/` 為 500 張透明角色圖，`assets/animations/` 為 4 × 4 動畫圖集。
+- `assets/source/` 保留 50 張原始合輯。`atlas.html` 可瀏覽素材與動畫。
+- `data/creatures.json`、`data/creatures.csv` 包含角色資料，`data/crops.json` 記錄裁切範圍。
+- `game/` 包含地圖、遊戲介面、題庫及樣式。遊戲無需安裝套件即可遊玩。
+- 動畫採原圖的程式變形與位移。圖像與注音仍可能有個別需要人工修整之處，正式教學使用前建議由教師審校。
+
+## 開發與驗證
+
+```sh
+node --test tests/game.test.cjs
 python3 tools/validate.py
 ```
+
+瀏覽器流程測試需先安裝 Playwright 與 Chromium。
+
+```sh
+npm install --no-save playwright
+npx playwright install chromium
+node tests/browser.cjs
+```
+
+若已有 Chromium，可設定 `CHROMIUM_PATH` 指向執行檔。測試涵蓋練習、捕捉、道館、地圖切換、存檔、圖鑑與手機版畫面。
+
+`python3 tools/build_game_data.py` 可重建題庫與注音資料，需 Python 和 ICU。素材重建另需 Pillow、NumPy 與 ImageMagick 7。
+
+## 靜態網站
+
+可將整個目錄部署至靜態網站服務。請保留 `game/` 與 `assets/` 的相對路徑。
