@@ -18,7 +18,7 @@ python3 -m http.server 8000
 - 靠近人物或建築時按 E，或點選互動按鈕。深色草叢有機會遇見野生寶貝。
 - 解題後可攻擊或捕捉。到休息站恢復體力，到商店購買道具。
 - 挑戰道館可獲得徽章並開啟下一張地圖。隊伍可更換主戰夥伴。
-- 家長專區可選擇一至六年級、單一科目或混合練習，查看各年級科目統計、複習範圍內錯題、匯出存檔或重設進度。選擇會自動儲存。
+- 家長專區可選擇一至六年級、單一科目或混合練習，查看各年級科目統計、複習範圍內錯題、匯出、匯入 JSON 存檔或重設進度。選擇會自動儲存。匯入前會檢查格式並要求確認，取消或格式錯誤時保留目前進度。
 - 進度自動儲存在目前瀏覽器。更換裝置、瀏覽器或網站網址時，原有進度不會自動同步。
 
 ## 探索與對戰更新
@@ -80,6 +80,7 @@ node tests/curriculum-browser.cjs
 node tests/adventure-browser.cjs
 node tests/ruby-browser.cjs
 node tests/display-browser.cjs
+node tests/import-browser.cjs
 ```
 
 若已有 Chromium，可設定 `CHROMIUM_PATH` 指向執行檔。測試涵蓋練習、捕捉、道館、地圖切換、存檔、圖鑑與手機版畫面。

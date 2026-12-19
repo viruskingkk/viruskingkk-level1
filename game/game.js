@@ -1,7 +1,17 @@
 (function(){
 'use strict';
 const D=window.GAME_DATA,C=window.CURRICULUM_DATA,$=id=>document.getElementById(id);
-Object.assign(D.readings,C.readings);
+Object.assign(D.readings,C.readings,{
+ '匯入存檔':['ㄏㄨㄟˋ','ㄖㄨˋ','ㄘㄨㄣˊ','ㄉㄤˇ'],
+ '確認匯入':['ㄑㄩㄝˋ','ㄖㄣˋ','ㄏㄨㄟˋ','ㄖㄨˋ'],
+ '匯入會覆蓋目前進度':['ㄏㄨㄟˋ','ㄖㄨˋ','ㄏㄨㄟˋ','ㄈㄨˋ','ㄍㄞˋ','ㄇㄨˋ','ㄑㄧㄢˊ','ㄐㄧㄣˋ','ㄉㄨˋ'],
+ '存檔格式錯誤':['ㄘㄨㄣˊ','ㄉㄤˇ','ㄍㄜˊ','ㄕˋ','ㄘㄨㄛˋ','ㄨˋ'],
+ '無法匯入':['ㄨˊ','ㄈㄚˇ','ㄏㄨㄟˋ','ㄖㄨˋ'],
+ '存檔版本不支援':['ㄘㄨㄣˊ','ㄉㄤˇ','ㄅㄢˇ','ㄅㄣˇ','ㄅㄨˋ','ㄓ','ㄩㄢˊ'],
+ '存檔檔案過大':['ㄘㄨㄣˊ','ㄉㄤˇ','ㄉㄤˇ','ㄢˋ','ㄍㄨㄛˋ','ㄉㄚˋ'],
+ '無法儲存到此裝置':['ㄨˊ','ㄈㄚˇ','ㄔㄨˊ','ㄘㄨㄣˊ','ㄉㄠˋ','ㄘˇ','ㄓㄨㄤ','ㄓˋ'],
+ '存檔匯入成功':['ㄘㄨㄣˊ','ㄉㄤˇ','ㄏㄨㄟˋ','ㄖㄨˋ','ㄔㄥˊ','ㄍㄨㄥ']
+});
 const QUESTIONS=[...D.questions.map(q=>({...q,grade:1})),...C.questions];
 const questionById=new Map(QUESTIONS.map(q=>[q.id,q]));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -50,7 +60,7 @@ function availableSubjects(grade=state.settings.grade){
 if(!availableSubjects().includes(state.settings.subject))state.settings.subject='all';
 if(!state.stats.byGrade)state.stats.byGrade={1:JSON.parse(JSON.stringify(state.stats.subjects||{}))};
 state.stats.subjects=state.stats.subjects||{};state.stats.kinds=state.stats.kinds||{};state.stats.wrong=state.stats.wrong||[];
-let world=new World(state.map),mode='',battle=null,quiz=null,locked=false,keys=new Set(),touch=[0,0],lastInteract=null,saveTime=0,toastTimer,modalFocus=null,returnMode='',soundCtx=null;
+let world=new World(state.map),mode='',battle=null,quiz=null,locked=false,keys=new Set(),touch=[0,0],lastInteract=null,saveTime=0,toastTimer,modalFocus=null,returnMode='',soundCtx=null,pendingImport=null;
 world.avatar=state.avatar;
 if(state.position&&world.canStand(state.position.x,state.position.y)){world.player={...state.position}}
 const worldCanvas=$('world'),ctx=worldCanvas.getContext('2d'),mini=$('mini'),mctx=mini.getContext('2d'),images=new Map();
@@ -90,7 +100,7 @@ function show(title,body,m,opts={}){
  $('dialog-title').innerHTML=R(title);$('dialog-body').innerHTML=body;$('overlay').hidden=false;$('close-dialog').hidden=!!opts.noClose;
  $('dialog').focus();if(opts.noClose)$('close-dialog').hidden=true;
 }
-function close(){if(locked)return;if(['type-chart','switch-fighter'].includes(mode)&&battle){renderBattle();return}if(mode==='starter'&&!state.owned.length)return;
+function close(){if(locked)return;if(mode==='import-confirm'){pendingImport=null;parentPanel();return}if(['type-chart','switch-fighter'].includes(mode)&&battle){renderBattle();return}if(mode==='starter'&&!state.owned.length)return;
  if(mode==='quiz'&&battle){quiz=null;renderBattle();return}
  if(mode==='quiz'&&returnMode==='parent'){quiz=null;parentPanel();return}
  battle=null;quiz=null;mode='';$('overlay').hidden=true;$('dialog-body').innerHTML='';if(modalFocus?.focus)modalFocus.focus();updateHUD();save();
@@ -327,9 +337,39 @@ function parentPanel(){
  '<p class="muted">'+R('可用題數')+' '+scope.length+'</p>'+
  '<details class="grade-report"><summary>'+R('本年級學習報表')+'</summary>'+rows+'</details>'+
  '<div class="setting"><label><input type="checkbox" id="voice" '+(state.settings.voice?'checked':'')+'> '+R('語音朗讀')+'</label></div>'+
- actions(button('開始練習','practice'),button('錯題複習','wrong-review','secondary'),button('匯出存檔','export','secondary'),button('重設進度','reset-confirm','danger')),'parent');
+ actions(button('開始練習','practice'),button('錯題複習','wrong-review','secondary'),button('匯出存檔','export','secondary'),button('匯入存檔','import','secondary'),button('重設進度','reset-confirm','danger'))+
+ '<input id="save-file" type="file" accept=".json,application/json" hidden><div id="import-status" class="feedback" role="status" aria-live="polite"></div>','parent');
+ const fileInput=$('save-file');
+ fileInput.onchange=()=>{const file=fileInput.files[0];fileInput.value='';if(file)prepareImport(file,fileInput)};
  $('voice').onchange=e=>{state.settings.voice=e.target.checked;save()};
  if($('health'))$('health').onchange=e=>{state.settings.health=e.target.checked;if(!availableSubjects().includes(state.settings.subject))state.settings.subject='all';save();parentPanel()};
+}
+async function prepareImport(file,input){
+ const status=$('import-status');
+ const report=message=>{if(input.isConnected&&mode==='parent')status.innerHTML=R(message)};
+ if(file.size>5*1024*1024){report('存檔檔案過大。');return}
+ let parsed;
+ try{
+  const text=await file.text();
+  parsed=window.SaveData.decodeSave(text,{fresh,creatures:D.creatures,
+   subjects:new Set(Object.values(C.subjects).flat().concat(Object.values(C.optionalSubjects).flat())),
+   kinds:new Set(QUESTIONS.map(q=>q.kind)),questionIds:new Set(questionById.keys())});
+ }catch(e){report(e.message==='version'?'存檔版本不支援。':'存檔格式錯誤，無法匯入。');return}
+ if(!input.isConnected||mode!=='parent')return;
+ pendingImport=parsed;
+ show('確認匯入','<p>'+R('匯入會覆蓋目前進度。')+'</p><p>'+R(D.maps[parsed.map].name)+' · '+R('寶貝')+' '+parsed.owned.length+'</p>'+
+  actions(button('確認匯入','import-confirm','danger'),button('取消','import-cancel','secondary')),'import-confirm');
+}
+function applyImport(){
+ if(!pendingImport)return;
+ try{localStorage.setItem(SAVE,JSON.stringify(pendingImport))}catch(e){
+  show('確認匯入','<p>'+R('無法儲存到此裝置。')+'</p>'+actions(button('取消','import-cancel','secondary')),'import-confirm');return
+ }
+ state=pendingImport;pendingImport=null;world.load(state.map);world.avatar=state.avatar;
+ if(state.position&&world.canStand(state.position.x,state.position.y))world.player={...state.position};
+ if(!availableSubjects().includes(state.settings.subject))state.settings.subject='all';
+ battle=null;quiz=null;locked=false;mode='';$('overlay').hidden=true;updateHUD();save();toast('存檔匯入成功');
+ if(!state.owned.length)starter();
 }
 function travel(i){if(i<0||i>state.unlocked)return;state.map=i;world.load(i);state.position=null;mode='';battle=null;$('overlay').hidden=true;save();updateHUD();toast(D.maps[i].name)}
 function usePotion(){let u=active();if(!u)return;if(state.bag.potions<=0){toast('回復藥不足');return}if(u.hp>=maxHp(u)){toast('體力已滿');return}state.bag.potions--;u.hp=Math.min(maxHp(u),u.hp+20);save();updateHUD();toast('體力已恢復')}
@@ -386,7 +426,10 @@ document.addEventListener('click',e=>{
  case 'wrong-review':{let q=state.stats.wrong.map(id=>questionById.get(id)).find(q=>q&&q.grade===state.settings.grade&&availableSubjects().includes(q.subject)&&(state.settings.subject==='all'||q.subject===state.settings.subject));if(q)startQuiz('practice',q);else toast('目前沒有錯題');break}
  case 'reset-confirm':resetConfirm();break;
  case 'reset':state=fresh();world.avatar=state.avatar;world.load(0);battle=null;quiz=null;mode='';save();updateHUD();starter();break;
- case 'export':{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='adventure-save.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}
+ case 'import':$('save-file').click();break;
+ case 'import-cancel':pendingImport=null;parentPanel();break;
+ case 'import-confirm':applyImport();break;
+ case 'export':{save();let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='adventure-save.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}
  }
 });
 $('overlay').addEventListener('click',e=>{if(e.target===$('overlay')&&!['starter','quiz','battle','encounter'].includes(mode))close()});
