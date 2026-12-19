@@ -79,6 +79,7 @@ node tests/browser.cjs
 node tests/curriculum-browser.cjs
 node tests/adventure-browser.cjs
 node tests/ruby-browser.cjs
+node tests/display-browser.cjs
 ```
 
 若已有 Chromium，可設定 `CHROMIUM_PATH` 指向執行檔。測試涵蓋練習、捕捉、道館、地圖切換、存檔、圖鑑與手機版畫面。

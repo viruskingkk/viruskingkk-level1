@@ -206,12 +206,12 @@ class World{
   }c.restore();
  }
  drawSign(c,b,w){
-  const label=buildingLabels[b.kind],sw=label.text.length*32+14,sh=40;
+  const label=buildingLabels[b.kind],sw=label.text.length*37+16,sh=46;
   c.save();c.translate(w/2,30);
   round(c,-sw/2+1,-sh+3,sw,sh,8,'#26364a55');
   round(c,-sw/2,-sh,sw,sh,8,label.color);
   round(c,-sw/2+2,-sh+2,sw-4,sh-4,6,'#fff9e6');
-  drawAnnotated(c,label.text,label.reading,0,-sh/2,17,label.color,'#344b66');
+  drawAnnotated(c,label.text,label.reading,0,-sh/2,19,label.color,'#344b66');
   c.restore();
  }
  drawBuilding(c,b){
@@ -234,7 +234,7 @@ class World{
   c.restore();
  }
  drawPerson(c,x,y,face=1,npc=false,t=0,avatar='boy',walking=false){
-  c.save();c.translate(x,y);c.scale(face,1);
+  c.save();c.translate(x,y);c.scale(face*1.22,1.22);
   ellipse(c,0,2,18,6,'#17283b45');
   const im=people[npc?'npc':avatar]||people.boy;
   if(im&&im.complete&&im.naturalWidth){
@@ -257,9 +257,9 @@ class World{
   c.restore();
  }
  drawZoneLabel(c,z){
-  let [label,reading]=z.label,x=(z.x+.5)*T,y=(z.y+.5)*T,w=Math.max(76,label.length*32+18);
-  c.save();round(c,x-w/2,y-20,w,40,9,'#243a4ed0');round(c,x-w/2+2,y-18,w-4,36,7,'#fff7df');
-  drawAnnotated(c,label,reading.split(' '),x,y,17,'#36526b','#344b66');c.restore();
+  let [label,reading]=z.label,x=(z.x+.5)*T,y=(z.y+.5)*T,w=Math.max(76,label.length*37+18);
+  c.save();round(c,x-w/2,y-23,w,46,9,'#243a4ed0');round(c,x-w/2+2,y-21,w-4,42,7,'#fff7df');
+  drawAnnotated(c,label,reading.split(' '),x,y,19,'#36526b','#344b66');c.restore();
  }
  draw(c,canvas,time,partner){
   let viewW=canvas.width,viewH=canvas.height,p=this.player;

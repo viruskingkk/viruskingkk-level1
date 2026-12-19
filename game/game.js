@@ -12,8 +12,8 @@ function R(s,reading){
   const sound=syll[i]||D.readings[ch]?.[0]||'',tone=(sound.match(/[ˊˇˋ˙]/)||[])[0]||'';
   const letters=[...sound.replace(/[ˊˇˋ˙]/g,'')];
   if(!letters.length)return esc(ch);
-  return '<ruby class="zhuyin-ruby"><span class="ruby-base">'+esc(ch)+'</span><rt><span class="zy-letters">'+
-   letters.map(l=>'<span>'+esc(l)+'</span>').join('')+'</span>'+(tone?'<span class="zy-tone '+(tone==='˙'?'zy-neutral':'')+'">'+esc(tone)+'</span>':'')+'</rt></ruby>';
+  return '<span class="zhuyin-pair"><span class="zy-base">'+esc(ch)+'</span><span class="zy-reading" aria-hidden="true"><span class="zy-letters">'+
+   letters.map(l=>'<span>'+esc(l)+'</span>').join('')+'</span>'+(tone?'<span class="zy-tone '+(tone==='˙'?'zy-neutral':'')+'">'+esc(tone)+'</span>':'')+'</span></span>';
  }).join('')}
  if(reading)return run(text,reading.split(' '));
  let out='',m;han.lastIndex=0;
@@ -34,7 +34,7 @@ const icons={
  hand:'<path d="M8 12V5a2 2 0 0 1 4 0v6-3a2 2 0 0 1 4 0v3-1a2 2 0 0 1 4 0v6c0 4-3 6-7 6h-2c-3 0-4-2-6-5l-2-3a2 2 0 0 1 3-2l2 2"/>'
 };
 function icon(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(icons[n]||'')+'</svg>'}
-function button(label,action,cls='primary',attrs=''){return '<button class="'+cls+'" data-action="'+action+'" '+attrs+'>'+R(label)+'</button>'}
+function button(label,action,cls='primary',attrs=''){return '<button class="'+cls+'" data-action="'+action+'" '+attrs+'><span class="button-label">'+R(label)+'</span></button>'}
 const SAVE='creature-adventure-v1',byId=id=>D.creatures[id-1],maxHp=u=>{let s=byId(u.id).stats;return s.base_hp+(u.level-1)*s.hp_per_level},
  atk=u=>{let s=byId(u.id).stats;return s.base_attack+(u.level-1)*s.attack_per_level},need=l=>16+l*5;
 function unit(id,level=1){let u={uid:window.crypto?.randomUUID?window.crypto.randomUUID():Date.now()+'-'+Math.random(),id,level,xp:0,hp:0};u.hp=maxHp(u);return u}
@@ -181,7 +181,7 @@ function renderBattle(effect=''){
  '<div class="battle-scene">'+fighter(u.id,u.hp,maxHp(u),false,u.level)+fighter(b.enemy,b.hp,b.max,true,b.level)+'</div>'+
  '<div class="element-match"><span>'+R(att+'屬性')+'</span><b>× '+m+'</b><span>'+R(def+'屬性')+'</span></div>'+
  '<p class="muted">'+R(relation)+(b.lastEffect?' · '+R(b.lastEffect):'')+'</p>'+
- actions('<button class="primary" data-action="attack">'+R(byId(u.id).skill,byId(u.id).skill_zhuyin)+'</button>',...(!b.gym&&!b.trainer?[button('捕捉','capture','secondary')]:[]),...(team().length>1?[button('更換夥伴','switch-panel','secondary')]:[]),button('屬性表','type-chart','secondary'),button('撤退','flee','secondary')),'battle');
+ actions('<button class="primary" data-action="attack"><span class="button-label">'+R(byId(u.id).skill,byId(u.id).skill_zhuyin)+'</span></button>',...(!b.gym&&!b.trainer?[button('捕捉','capture','secondary')]:[]),...(team().length>1?[button('更換夥伴','switch-panel','secondary')]:[]),button('屬性表','type-chart','secondary'),button('撤退','flee','secondary')),'battle');
  animateFighters();
  if(effect){let scene=$('dialog-body').querySelector('.battle-scene'),target=scene.querySelector(effect==='attack'?'.enemy':'.ally'),source=scene.querySelector(effect==='attack'?'.ally':'.enemy');
   source.classList.add('lunge');target.classList.add('shake');let spark=document.createElement('span');spark.className='spark';let fx=byId(effect==='attack'?u.id:b.enemy).animation;spark.textContent=({leaves:'❧',water:'◉',crystal:'◆',candy:'✿',ice:'❄',fire:'✦',rainbow:'✧',sand:'✦',moon:'☾',stars:'★'})[byId(effect==='attack'?u.id:b.enemy).fx]||'✦';spark.style.color=fx.color;scene.append(spark)}
@@ -318,7 +318,7 @@ const kindLabels={listen:'聽音選詞',picture:'看圖選詞',cloze:'克漏字'
 function parentPanel(){
  const s=state.stats,{grade,subject}=state.settings,percent=(a,b)=>a?Math.round(b/a*100)+'%':'—';
  const subjects=availableSubjects(grade),scope=QUESTIONS.filter(q=>q.grade===grade&&subjects.includes(q.subject)&&(subject==='all'||q.subject===subject));
- const choice=(action,value,label,selected)=>'<button class="secondary small '+(selected?'selected':'')+'" data-action="'+action+'" data-value="'+esc(value)+'" aria-pressed="'+selected+'">'+R(label)+'</button>';
+ const choice=(action,value,label,selected)=>'<button class="secondary small '+(selected?'selected':'')+'" data-action="'+action+'" data-value="'+esc(value)+'" aria-pressed="'+selected+'"><span class="button-label">'+R(label)+'</span></button>';
  const rows=subjects.map(name=>{const v=s.byGrade?.[grade]?.[name]||[0,0];return '<div class="list-row"><span>'+R(name)+'</span><strong>'+v[0]+' · '+percent(...v)+'</strong></div>'}).join('');
  show('家長專區','<div class="stat-grid"><div class="stat-box">'+R('答題數')+'<b>'+s.total+'</b></div><div class="stat-box">'+R('正確率')+'<b>'+percent(s.total,s.correct)+'</b></div></div>'+
  '<div class="setting"><span>'+R('選擇年級')+'</span><div class="subject-choices">'+[1,2,3,4,5,6].map(g=>choice('grade',g,'第'+g+'年級',grade===g)).join('')+'</div></div>'+
