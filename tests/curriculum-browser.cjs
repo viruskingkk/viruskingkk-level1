@@ -15,6 +15,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    assert.equal(q.grade,grade);assert.equal(q.subject,'數學');
    await p.locator('[data-action="answer"][data-index="'+q.answer+'"]').click();
   }
+  assert.equal(await p.locator('[data-action="subject"][data-value="健康"]').count(),0);
+  await p.locator('#health').check();
+  await p.locator('[data-action="subject"][data-value="健康"]').click();await act('practice');
+  const healthId=await p.locator('.quiz-panel').getAttribute('data-question-id');
+  assert.equal(await p.evaluate(id=>CURRICULUM_DATA.questions.find(q=>q.id===id).subject,healthId),'健康');
+  await act('cancel-quiz');await p.locator('#health').uncheck();
+  assert.equal(await p.locator('[data-action="subject"][data-value="all"]').getAttribute('aria-pressed'),'true');
   await p.locator('[data-action="subject"][data-value="自然科學"]').click();await act('practice');
   const scienceId=await p.locator('.quiz-panel').getAttribute('data-question-id');
   assert.equal(await p.evaluate(id=>CURRICULUM_DATA.questions.find(q=>q.id===id).subject,scienceId),'自然科學');await act('cancel-quiz');

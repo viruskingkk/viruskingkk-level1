@@ -32,11 +32,15 @@ function button(label,action,cls='primary',attrs=''){return '<button class="'+cl
 const SAVE='creature-adventure-v1',byId=id=>D.creatures[id-1],maxHp=u=>{let s=byId(u.id).stats;return s.base_hp+(u.level-1)*s.hp_per_level},
  atk=u=>{let s=byId(u.id).stats;return s.base_attack+(u.level-1)*s.attack_per_level},need=l=>16+l*5;
 function unit(id,level=1){let u={uid:window.crypto?.randomUUID?window.crypto.randomUUID():Date.now()+'-'+Math.random(),id,level,xp:0,hp:0};u.hp=maxHp(u);return u}
-function fresh(){return {version:1,map:0,unlocked:0,badges:[],owned:[],team:[],bag:{balls:15,potions:3,coins:30},stats:{total:0,correct:0,subjects:{國語:[0,0],數學:[0,0]},byGrade:{},kinds:{},wrong:[]},quests:[],settings:{grade:1,subject:'all',sound:false,voice:true},position:null}}
+function fresh(){return {version:1,map:0,unlocked:0,badges:[],owned:[],team:[],bag:{balls:15,potions:3,coins:30},stats:{total:0,correct:0,subjects:{國語:[0,0],數學:[0,0]},byGrade:{},kinds:{},wrong:[]},quests:[],settings:{grade:1,subject:'all',health:false,sound:false,voice:true},position:null}}
 function valid(s){return s&&s.version===1&&Array.isArray(s.owned)&&Array.isArray(s.team)&&Array.isArray(s.badges)&&s.bag&&s.stats&&s.settings&&s.map>=0&&s.map<10&&s.unlocked>=0&&s.unlocked<10&&s.owned.every(u=>byId(u.id)&&u.level>=1&&u.level<=50&&typeof u.uid==='string')&&s.team.every(id=>s.owned.some(u=>u.uid===id))}
 let state;try{state=JSON.parse(localStorage.getItem(SAVE))}catch(e){}if(!valid(state))state=fresh();
 if(![1,2,3,4,5,6].includes(state.settings.grade))state.settings.grade=1;
-if(!C.subjects[state.settings.grade].includes(state.settings.subject))state.settings.subject='all';
+state.settings.health=state.settings.health===true;
+function availableSubjects(grade=state.settings.grade){
+ return [...C.subjects[grade],...(state.settings.health?C.optionalSubjects[grade]:[])];
+}
+if(!availableSubjects().includes(state.settings.subject))state.settings.subject='all';
 if(!state.stats.byGrade)state.stats.byGrade={1:JSON.parse(JSON.stringify(state.stats.subjects||{}))};
 state.stats.subjects=state.stats.subjects||{};state.stats.kinds=state.stats.kinds||{};state.stats.wrong=state.stats.wrong||[];
 let world=new World(state.map),mode='',battle=null,quiz=null,locked=false,keys=new Set(),touch=[0,0],lastInteract=null,saveTime=0,toastTimer,modalFocus=null,returnMode='',soundCtx=null;
@@ -129,7 +133,7 @@ function renderBattle(effect=''){
   source.classList.add('lunge');target.classList.add('shake');let spark=document.createElement('span');spark.className='spark';let fx=byId(effect==='attack'?u.id:b.enemy).animation;spark.textContent=({leaves:'❧',water:'◉',crystal:'◆',candy:'✿',ice:'❄',fire:'✦',rainbow:'✧',sand:'✦',moon:'☾',stars:'★'})[byId(effect==='attack'?u.id:b.enemy).fx]||'✦';spark.style.color=fx.color;scene.append(spark)}
 }
 function pickQuestion(){
- let {grade,subject}=state.settings,pool=QUESTIONS.filter(q=>q.grade===grade&&(subject==='all'||q.subject===subject));
+ let {grade,subject}=state.settings,allowed=availableSubjects(grade),pool=QUESTIONS.filter(q=>q.grade===grade&&allowed.includes(q.subject)&&(subject==='all'||q.subject===subject));
  let recent=pickQuestion.recent||[];let fresh=pool.filter(q=>!recent.includes(q.id));if(!fresh.length)fresh=pool;
  let q=fresh[Math.floor(Math.random()*fresh.length)];pickQuestion.recent=[q.id,...recent].slice(0,35);return q;
 }
@@ -227,17 +231,19 @@ function mapsPanel(){
 const kindLabels={listen:'聽音選詞',picture:'看圖選詞',cloze:'克漏字',category:'詞語分類',order:'句子排序',reading:'短文閱讀',count:'數數',compare:'數字比較',add:'加法',subtract:'減法',word:'生活應用',clock:'時鐘',time:'時間',money:'錢幣',shape:'圖形',pattern:'規律'};
 function parentPanel(){
  const s=state.stats,{grade,subject}=state.settings,percent=(a,b)=>a?Math.round(b/a*100)+'%':'—';
- const subjects=C.subjects[grade],scope=QUESTIONS.filter(q=>q.grade===grade&&(subject==='all'||q.subject===subject));
+ const subjects=availableSubjects(grade),scope=QUESTIONS.filter(q=>q.grade===grade&&subjects.includes(q.subject)&&(subject==='all'||q.subject===subject));
  const choice=(action,value,label,selected)=>'<button class="secondary small '+(selected?'selected':'')+'" data-action="'+action+'" data-value="'+esc(value)+'" aria-pressed="'+selected+'">'+R(label)+'</button>';
  const rows=subjects.map(name=>{const v=s.byGrade?.[grade]?.[name]||[0,0];return '<div class="list-row"><span>'+R(name)+'</span><strong>'+v[0]+' · '+percent(...v)+'</strong></div>'}).join('');
  show('家長專區','<div class="stat-grid"><div class="stat-box">'+R('答題數')+'<b>'+s.total+'</b></div><div class="stat-box">'+R('正確率')+'<b>'+percent(s.total,s.correct)+'</b></div></div>'+
  '<div class="setting"><span>'+R('選擇年級')+'</span><div class="subject-choices">'+[1,2,3,4,5,6].map(g=>choice('grade',g,'第'+g+'年級',grade===g)).join('')+'</div></div>'+
- '<div class="setting"><span>'+R('選擇科目')+'</span><div class="subject-choices">'+[['all','混合'],...subjects.map(n=>[n,n])].map(([v,n])=>choice('subject',v,n,subject===v)).join('')+'</div></div>'+
+ '<div class="setting"><span>'+R('選擇科目')+'</span><div class="subject-choices">'+[['all','考科混合'],...subjects.map(n=>[n,n])].map(([v,n])=>choice('subject',v,n,subject===v)).join('')+'</div></div>'+
+ (C.optionalSubjects[grade].length?'<div class="setting"><label><input type="checkbox" id="health" '+(state.settings.health?'checked':'')+'> '+R('包含健康考科')+'</label><p class="muted">'+R('依學校評量範圍選擇')+'</p></div>':'')+
  '<p class="muted">'+R('可用題數')+' '+scope.length+'</p>'+
  '<details class="grade-report"><summary>'+R('本年級學習報表')+'</summary>'+rows+'</details>'+
  '<div class="setting"><label><input type="checkbox" id="voice" '+(state.settings.voice?'checked':'')+'> '+R('語音朗讀')+'</label></div>'+
  actions(button('開始練習','practice'),button('錯題複習','wrong-review','secondary'),button('匯出存檔','export','secondary'),button('重設進度','reset-confirm','danger')),'parent');
  $('voice').onchange=e=>{state.settings.voice=e.target.checked;save()};
+ if($('health'))$('health').onchange=e=>{state.settings.health=e.target.checked;if(!availableSubjects().includes(state.settings.subject))state.settings.subject='all';save();parentPanel()};
 }
 function travel(i){if(i<0||i>state.unlocked)return;state.map=i;world.load(i);state.position=null;mode='';battle=null;$('overlay').hidden=true;save();updateHUD();toast(D.maps[i].name)}
 function usePotion(){let u=active();if(!u)return;if(state.bag.potions<=0){toast('回復藥不足');return}if(u.hp>=maxHp(u)){toast('體力已滿');return}state.bag.potions--;u.hp=Math.min(maxHp(u),u.hp+20);save();updateHUD();toast('體力已恢復')}
@@ -274,10 +280,10 @@ document.addEventListener('click',e=>{
  case 'answer':answer(i);break;
  case 'speak':if(quiz&&!speak(quiz.q.speech||quiz.q.prompt,quiz.q.kind==='sentence'?'en-US':'zh-TW'))toast('語音無法使用');break;
  case 'skip':case 'cancel-quiz':if(battle){quiz=null;renderBattle()}else if(returnMode==='parent'){quiz=null;parentPanel()}else close();break;
- case 'grade':state.settings.grade=Number(b.dataset.value);if(!C.subjects[state.settings.grade].includes(state.settings.subject))state.settings.subject='all';save();parentPanel();break;
+ case 'grade':state.settings.grade=Number(b.dataset.value);if(!availableSubjects().includes(state.settings.subject))state.settings.subject='all';save();parentPanel();break;
  case 'subject':state.settings.subject=b.dataset.value;save();parentPanel();break;
  case 'practice':startQuiz('practice');break;
- case 'wrong-review':{let q=state.stats.wrong.map(id=>questionById.get(id)).find(q=>q&&q.grade===state.settings.grade&&(state.settings.subject==='all'||q.subject===state.settings.subject));if(q)startQuiz('practice',q);else toast('目前沒有錯題');break}
+ case 'wrong-review':{let q=state.stats.wrong.map(id=>questionById.get(id)).find(q=>q&&q.grade===state.settings.grade&&availableSubjects().includes(q.subject)&&(state.settings.subject==='all'||q.subject===state.settings.subject));if(q)startQuiz('practice',q);else toast('目前沒有錯題');break}
  case 'reset-confirm':resetConfirm();break;
  case 'reset':state=fresh();world.load(0);battle=null;quiz=null;mode='';save();updateHUD();starter();break;
  case 'export':{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='adventure-save.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}

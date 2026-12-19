@@ -116,6 +116,15 @@ for q in questions:
     k=(q['grade'],q['subject'],q['prompt'])
     if k not in seen: unique.append(q);seen.add(k)
 questions=unique
+# Keep the original question identifiers for existing saves. Limit the playable
+# bank to common written assessment subjects. Health is school-dependent.
+subjects={1:['國語','數學','生活'],2:['國語','數學','生活'],
+          **{g:['國語','數學','英語','社會','自然科學'] for g in range(3,7)}}
+optional={g:(['健康'] if g>=3 else []) for g in range(1,7)}
+questions=[q for q in questions if q['subject'] in subjects[q['grade']]
+           and not (q['grade']==6 and q['subject']=='英語' and q['kind']=='sentence')]
+from build_exam_extra import extend_bank
+questions.extend(extend_bank(questions))
 runs=set()
 def collect(v):
     if isinstance(v,str):runs.update(re.findall(r'[\u3400-\u9fff]+',v))
@@ -123,13 +132,13 @@ def collect(v):
         for x in v.values():collect(x)
     elif isinstance(v,(list,tuple)):
         for x in v:collect(x)
-collect(questions);collect(subjects)
+collect(questions);collect(subjects);collect(optional)
 for p in [ROOT/'index.html',ROOT/'game/game.js']:
     collect(p.read_text())
 runs.update(ch for run in list(runs) for ch in run)
 readings={s:reading(s) for s in sorted(runs)}
 assert all(len(v)==len(han.findall(k)) and all(v) for k,v in readings.items())
-data=dict(subjects=subjects,questions=questions,readings=readings)
+data=dict(subjects=subjects,optionalSubjects=optional,questions=questions,readings=readings)
 out=ROOT/'game/curriculum.js'
 out.write_text('window.CURRICULUM_DATA='+json.dumps(data,ensure_ascii=False,separators=(',',':'))+';\n')
 print('New questions',len(questions),'by grade', {g:sum(q['grade']==g for q in questions) for g in subjects},'bytes',out.stat().st_size)

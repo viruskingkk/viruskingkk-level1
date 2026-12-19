@@ -21,13 +21,20 @@ python3 -m http.server 8000
 - 家長專區可選擇一至六年級、單一科目或混合練習，查看各年級科目統計、複習範圍內錯題、匯出存檔或重設進度。選擇會自動儲存。
 - 進度自動儲存在目前瀏覽器。更換裝置、瀏覽器或網站網址時，原有進度不會自動同步。
 
-## 加強版題庫
+## 考科加強版
 
-共 2,630 題。沿用一年級國語與數學各 500 題，新增 1,630 題。依年級提供國語、數學、生活或社會與自然科學、藝術、綜合活動、健康與體育、英語及語文選修題。資訊素養為跨領域補充。低年級英語為延伸練習。
+可遊玩的題庫共 4,371 題，依年級提供常見定期評量科目。
 
-本土語文目前含臺灣台語、客語詞例，新住民語文以越南語入門為主。臺灣手語目前提供溝通與文化認識題，尚無手語影片辨識題。題目為原創練習，未涵蓋各語別完整教材，也未經教師逐題審定。
+| 年級 | 預設考科 |
+|---|---|
+| 1～2 年級 | 國語、數學、生活 |
+| 3～6 年級 | 國語、數學、英語、社會、自然科學 |
 
-課程分類參考[國家教育研究院課綱資料](https://www.naer.edu.tw/)；語詞參考[教育部臺灣台語常用詞辭典](https://sutian.moe.edu.tw/)、[臺灣客語辭典](https://hakkadict.moe.edu.tw/)。
+三至六年級可在家長專區勾選健康考科。各校評量範圍由學校安排，可依實際情況啟用。混合練習與戰鬥只抽取目前啟用的考科。
+
+新增閱讀理解、詞語辨析、英語句型、生活應用、自然觀念、社會與健康情境題。題目為原創練習，尚未依各版本教科書逐課審定。原有遊戲進度會保留，停用科目的舊錯題不再抽出。
+
+評量方式參考[教育部學習評量辦法](https://edu.law.moe.gov.tw/LawContent.aspx?id=FL008949)與[各校評量公告範例](https://www.loses.tyc.edu.tw/modules/school/index.php?content_id=909&department_id=2&from_op=allnews&page_id=13&type=news)。臺灣歷史題參考[外交部歷史年表](https://ws.mofa.gov.tw/001/Upload/402/relfile/20/422/779bb0cb-5fcb-47eb-8e82-84ac0c39d61b.pdf)。
 
 ## 遊戲內容
 
@@ -36,8 +43,7 @@ python3 -m http.server 8000
 | 地圖與道館 | 各 10 |
 | 寶貝 | 500 |
 | 三階段進化路線 | 10 |
-| 國語題目 | 500 |
-| 數學題目 | 500 |
+| 可遊玩考科題目 | 4,371 |
 
 包含捕捉、戰鬥動畫、圖鑑、自動存檔、家長報表與語音朗讀。除克漏字題型外，中文以注音呈現。語音功能取決於瀏覽器及裝置的中文語音支援。
 
@@ -69,7 +75,7 @@ node tests/curriculum-browser.cjs
 
 `python3 tools/build_game_data.py` 可重建題庫與注音資料，需 Python 和 ICU。素材重建另需 Pillow、NumPy 與 ImageMagick 7。
 
-執行 `python3 tools/build_curriculum.py` 可重建分年級題庫與注音。題目原稿位於 `tools/curriculum_topics.py`。
+執行 `python3 tools/build_curriculum.py` 可重建分年級題庫與注音。原稿位於 `tools/curriculum_topics.py`、`tools/exam_topics.py`，新增題型產生器位於 `tools/build_exam_extra.py`。
 
 ## 靜態網站
 
