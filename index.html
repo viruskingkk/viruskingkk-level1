@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#152744">
 <title>寶貝冒險學園</title>
-<link rel="stylesheet" href="game/style.css?v=4">
+<link rel="stylesheet" href="game/style.css?v=5">
 </head>
 <body>
 <header class="topbar">
  <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M24 3 42 13v19L24 45 6 32V13Z" fill="#ffd676"/><path d="M24 8 37 16v13L24 39 11 29V16Z" fill="#287ca9"/><path d="m24 13 3.5 8 8.5.8-6.5 5.5 2 8.2-7.5-4.4-7.5 4.4 2-8.2-6.5-5.5 8.5-.8Z" fill="#fff2b4"/></svg></div>
  <div><h1 data-zh="寶貝冒險學園"></h1><div class="brand-sub">CREATURE ADVENTURE</div></div></div>
- <div class="top-actions"><div class="save-indicator"><i></i><span data-zh="自動存檔"></span></div><button class="icon-button" id="sound-button" data-action="sound" aria-label="音效"></button><button class="icon-button" id="settings-button" data-action="parent" aria-label="家長專區"></button></div>
+ <div class="top-actions"><button class="secondary small" data-action="avatar-menu" data-zh="主角外觀"></button><div class="save-indicator"><i></i><span data-zh="自動存檔"></span></div><button class="icon-button" id="sound-button" data-action="sound" aria-label="音效"></button><button class="icon-button" id="settings-button" data-action="parent" aria-label="家長專區"></button></div>
 </header>
 <main class="app">
  <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-line"></span><span data-zh="冒險地圖"></span></div><h2 id="map-title"></h2></div><div class="chapter" id="chapter"></div></div>
@@ -47,6 +47,6 @@
 </main>
 <div class="overlay" id="overlay" hidden><section class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><div class="dialog-header"><h2 id="dialog-title"></h2><button id="close-dialog" class="icon-button" data-action="close" aria-label="關閉">×</button></div><div id="dialog-body"></div></section></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
-<script src="game/content.js"></script><script src="game/curriculum.js?v=4"></script><script src="game/world.js?v=2"></script><script src="game/game.js?v=4"></script>
+<script src="game/content.js"></script><script src="game/curriculum.js?v=5"></script><script src="game/world.js?v=5"></script><script src="game/game.js?v=5"></script>
 </body>
 </html>

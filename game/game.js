@@ -32,11 +32,12 @@ function button(label,action,cls='primary',attrs=''){return '<button class="'+cl
 const SAVE='creature-adventure-v1',byId=id=>D.creatures[id-1],maxHp=u=>{let s=byId(u.id).stats;return s.base_hp+(u.level-1)*s.hp_per_level},
  atk=u=>{let s=byId(u.id).stats;return s.base_attack+(u.level-1)*s.attack_per_level},need=l=>16+l*5;
 function unit(id,level=1){let u={uid:window.crypto?.randomUUID?window.crypto.randomUUID():Date.now()+'-'+Math.random(),id,level,xp:0,hp:0};u.hp=maxHp(u);return u}
-function fresh(){return {version:1,map:0,unlocked:0,badges:[],owned:[],team:[],bag:{balls:15,potions:3,coins:30},stats:{total:0,correct:0,subjects:{國語:[0,0],數學:[0,0]},byGrade:{},kinds:{},wrong:[]},quests:[],settings:{grade:1,subject:'all',health:false,sound:false,voice:true},position:null}}
+function fresh(){return {version:1,map:0,unlocked:0,badges:[],owned:[],team:[],bag:{balls:15,potions:3,coins:30},stats:{total:0,correct:0,subjects:{國語:[0,0],數學:[0,0]},byGrade:{},kinds:{},wrong:[]},quests:[],settings:{grade:1,subject:'all',health:false,sound:false,voice:true},avatar:'boy',trainerWins:[],position:null}}
 function valid(s){return s&&s.version===1&&Array.isArray(s.owned)&&Array.isArray(s.team)&&Array.isArray(s.badges)&&s.bag&&s.stats&&s.settings&&s.map>=0&&s.map<10&&s.unlocked>=0&&s.unlocked<10&&s.owned.every(u=>byId(u.id)&&u.level>=1&&u.level<=50&&typeof u.uid==='string')&&s.team.every(id=>s.owned.some(u=>u.uid===id))}
 let state;try{state=JSON.parse(localStorage.getItem(SAVE))}catch(e){}if(!valid(state))state=fresh();
 if(![1,2,3,4,5,6].includes(state.settings.grade))state.settings.grade=1;
 state.settings.health=state.settings.health===true;
+state.avatar=state.avatar==='girl'?'girl':'boy';state.trainerWins=Array.isArray(state.trainerWins)?state.trainerWins:[];
 function availableSubjects(grade=state.settings.grade){
  return [...C.subjects[grade],...(state.settings.health?C.optionalSubjects[grade]:[])];
 }
@@ -44,6 +45,7 @@ if(!availableSubjects().includes(state.settings.subject))state.settings.subject=
 if(!state.stats.byGrade)state.stats.byGrade={1:JSON.parse(JSON.stringify(state.stats.subjects||{}))};
 state.stats.subjects=state.stats.subjects||{};state.stats.kinds=state.stats.kinds||{};state.stats.wrong=state.stats.wrong||[];
 let world=new World(state.map),mode='',battle=null,quiz=null,locked=false,keys=new Set(),touch=[0,0],lastInteract=null,saveTime=0,toastTimer,modalFocus=null,returnMode='',soundCtx=null;
+world.avatar=state.avatar;
 if(state.position&&world.canStand(state.position.x,state.position.y)){world.player={...state.position}}
 const worldCanvas=$('world'),ctx=worldCanvas.getContext('2d'),mini=$('mini'),mctx=mini.getContext('2d'),images=new Map();
 const labels=window.BuildingLabels;
@@ -78,18 +80,25 @@ function updateHUD(){
  $('interact').innerHTML=icon('hand')+R(near?'互動':'靠近後互動');$('interact').disabled=!near;
 }
 function show(title,body,m,opts={}){
- if(!mode)modalFocus=document.activeElement;mode=m;keys.clear();touch=[0,0];world.path=[];
+ if(!mode)modalFocus=document.activeElement;mode=m;keys.clear();touch=[0,0];world.path=[];world.moving=false;
  $('dialog-title').innerHTML=R(title);$('dialog-body').innerHTML=body;$('overlay').hidden=false;$('close-dialog').hidden=!!opts.noClose;
  $('dialog').focus();if(opts.noClose)$('close-dialog').hidden=true;
 }
-function close(){if(locked)return;if(mode==='starter'&&!state.owned.length)return;
+function close(){if(locked)return;if(['type-chart','switch-fighter'].includes(mode)&&battle){renderBattle();return}if(mode==='starter'&&!state.owned.length)return;
  if(mode==='quiz'&&battle){quiz=null;renderBattle();return}
  if(mode==='quiz'&&returnMode==='parent'){quiz=null;parentPanel();return}
  battle=null;quiz=null;mode='';$('overlay').hidden=true;$('dialog-body').innerHTML='';if(modalFocus?.focus)modalFocus.focus();updateHUD();save();
 }
 function actions(...buttons){return '<div class="dialog-actions">'+buttons.join('')+'</div>'}
+function avatarChoices(){
+ return '<div class="avatar-choices">'+[['boy','男生','explorer.png'],['girl','女生','explorer-girl.png']].map(([v,label,file])=>
+  '<button class="avatar-card '+(state.avatar===v?'selected':'')+'" data-action="avatar" data-value="'+v+'" aria-pressed="'+(state.avatar===v)+'"><img src="game/characters/'+file+'" alt=""><strong>'+R(label)+'</strong></button>').join('')+'</div>';
+}
+function avatarPanel(){
+ show('主角外觀',avatarChoices()+actions(button('完成','close')),'avatar');
+}
 function starter(){
- show('選擇第一隻寶貝','<p>'+R('選一位夥伴，一起開始冒險。')+'</p><div class="grid-cards">'+[1,2,3].map(id=>'<div class="tile-card">'+sprite(id)+'<strong>'+name(id)+'</strong>'+button('選擇','starter','primary small','data-id="'+id+'"')+'</div>').join('')+'</div>','starter',{noClose:true});
+ show('選擇第一隻寶貝','<p>'+R('先選主角外觀，再選一位夥伴。')+'</p>'+avatarChoices()+'<div class="grid-cards">'+[1,2,3].map(id=>'<div class="tile-card">'+sprite(id)+'<strong>'+name(id)+'</strong>'+button('選擇','starter','primary small','data-id="'+id+'"')+'</div>').join('')+'</div>','starter',{noClose:true});
 }
 function gainXP(u,xp){
  if(!u)return;u.xp+=xp;
@@ -100,19 +109,53 @@ function gainXP(u,xp){
  }
  if(u.level===50)u.xp=0;
 }
-function chooseEnemy(gym=false){
- let map=D.maps[state.map].name,pool=D.creatures.filter(c=>c.map===map);
- if(gym){let id=[1,2,3,4,5,6,7,8,9,10][state.map]+20;return byId(id)}
+function chooseEnemy(gym=false,element=null){
+ const map=D.maps[state.map].name,local=D.creatures.filter(c=>c.map===map);
+ if(gym)return local[20]||local[0];
+ const candidates=element?D.creatures.filter(c=>c.element===element):local;
+ const preferred=candidates.filter(c=>c.map===map),pool=preferred.length&&Math.random()<.65?preferred:candidates;
  const weights={N:12,R:6,SR:3,SSR:1,UR:.35},total=pool.reduce((n,c)=>n+(weights[c.rarity]||1),0);
  let roll=Math.random()*total;for(let c of pool){roll-=weights[c.rarity]||1;if(roll<0)return c}
- return pool[0]||byId(1);
+ return pool[0]||local[0]||byId(1);
 }
-function beginEncounter(gym=false){
- if(!active())return;let enemy=chooseEnemy(gym),l=gym?3+state.map*2:Math.max(1,Math.min(48,active().level+Math.floor(Math.random()*3)-1));
+function beginEncounter(gym=false,element=null){
+ if(!active())return;let enemy=chooseEnemy(gym,element),l=gym?3+state.map*2:Math.max(1,Math.min(48,active().level+Math.floor(Math.random()*3)-1));
  battle={gym,enemy:enemy.id,level:l,max:enemy.stats.base_hp+(l-1)*3,hp:0,attempts:0};battle.hp=battle.max;
  if(gym){renderBattle();return}
- show('遇見野生寶貝','<div class="tile-card">'+sprite(enemy.id)+'<strong>'+name(enemy.id)+'</strong>'+level(l)+'</div>'+actions(button('對戰','fight'),button('捕捉','capture','secondary'),button('離開','close','secondary')),'encounter');
+ show('遇見野生寶貝','<div class="tile-card">'+sprite(enemy.id)+'<strong>'+name(enemy.id)+'</strong>'+level(l)+'<div>'+R(enemy.element+'屬性')+'</div></div>'+actions(button('對戰','fight'),button('捕捉','capture','secondary'),button('離開','close','secondary')),'encounter');
 }
+function trainerKey(t){return state.map+'-'+t.id}
+function trainerPanel(t){
+ if(!t)return;
+ show('訓練家挑戰','<div class="tile-card"><img class="trainer-portrait" src="game/characters/'+(t.avatar==='girl'?'explorer-girl':'explorer')+'.png" alt=""><strong>'+R(t.name,t.reading)+'</strong><div>'+R(t.element+'屬性')+'</div></div>'+
+ '<p>'+R('訓練家會使用兩隻寶貝，也可能更換上場的夥伴。')+'</p>'+actions(button('開始對戰','trainer-battle','primary','data-id="'+t.id+'"'),button('稍後再來','close','secondary')),'trainer-confirm');
+}
+function setTrainerSlot(b,i){
+ const r=b.roster[i];b.slot=i;b.enemy=r.id;b.level=r.level;b.max=r.max;b.hp=r.hp;
+}
+function beginTrainer(id){
+ const t=world.trainers.find(x=>x.id===id),u=active();if(!t||!u)return;
+ const pool=D.creatures.filter(c=>c.element===t.element),other=D.creatures.filter(c=>c.element!==t.element);
+ const ids=[pool[(state.map*7+id*11)%pool.length].id,other[(state.map*13+id*17)%other.length].id];
+ const roster=ids.map((id,i)=>{let l=Math.max(1,Math.min(50,u.level+(i?0:1)));let hp=byId(id).stats.base_hp+(l-1)*3;return {id,level:l,max:hp,hp}});
+ battle={gym:false,trainer:t,roster,slot:0,switched:false,attempts:0};setTrainerSlot(battle,0);renderBattle();
+}
+function trainerNext(b){
+ if(!b.trainer)return false;
+ b.roster[b.slot].hp=b.hp;
+ const next=b.roster.findIndex(r=>r.hp>0);
+ if(next<0)return false;
+ setTrainerSlot(b,next);b.lastEffect='對手派出下一隻寶貝';renderBattle();return true;
+}
+function trainerSwitch(b,u){
+ if(!b.trainer||b.switched)return false;
+ let def=byId(u.id).element,att=byId(b.enemy).element;
+ if(window.ElementRules.multiplier(att,def)>=1)return false;
+ let next=b.roster.findIndex((r,i)=>i!==b.slot&&r.hp>0&&window.ElementRules.multiplier(byId(r.id).element,def)>1);
+ if(next<0)return false;
+ b.roster[b.slot].hp=b.hp;b.switched=true;setTrainerSlot(b,next);b.lastEffect='對手更換寶貝';renderBattle();return true;
+}
+
 function fighter(id,hp,maximum,enemy,l){return '<div class="fighter '+(enemy?'enemy':'ally')+'"><div class="battle-sprite" data-atlas="'+byId(id).art.atlas+'">'+sprite(id)+'</div><div class="fighter-name">'+name(id)+'</div>'+level(l)+bar(hp,maximum)+'<div class="muted">'+hp+' / '+maximum+'</div></div>'}
 const atlases=new Map();
 function animateFighters(){
@@ -125,9 +168,14 @@ function animateFighters(){
 }
 function renderBattle(effect=''){
  if(!battle)return;let u=active();if(!u)return close();
- let b=battle;
- show(b.gym?'道館挑戰':'寶貝對戰','<div class="battle-scene">'+fighter(u.id,u.hp,maxHp(u),false,u.level)+fighter(b.enemy,b.hp,b.max,true,b.level)+'</div>'+
- '<p class="muted">'+R('答對問題就能發動技能。')+'</p>'+actions('<button class="primary" data-action="attack">'+R(byId(u.id).skill,byId(u.id).skill_zhuyin)+'</button>',...(!b.gym?[button('捕捉','capture','secondary')]:[]),button('撤退','flee','secondary')),'battle');
+ let b=battle,att=byId(u.id).element,def=byId(b.enemy).element,m=window.ElementRules.multiplier(att,def);
+ let relation=m>1?'屬性有利':m<1?'屬性不利':'屬性一般';
+ let title=b.trainer?'訓練家對戰':b.gym?'道館挑戰':'寶貝對戰';
+ show(title,(b.trainer?'<p class="trainer-status">'+R(b.trainer.name,b.trainer.reading)+' · '+R('剩餘寶貝')+' '+b.roster.filter(r=>r.hp>0&&r!==b.roster[b.slot]).length+' + 1</p>':'')+
+ '<div class="battle-scene">'+fighter(u.id,u.hp,maxHp(u),false,u.level)+fighter(b.enemy,b.hp,b.max,true,b.level)+'</div>'+
+ '<div class="element-match"><span>'+R(att+'屬性')+'</span><b>× '+m+'</b><span>'+R(def+'屬性')+'</span></div>'+
+ '<p class="muted">'+R(relation)+(b.lastEffect?' · '+R(b.lastEffect):'')+'</p>'+
+ actions('<button class="primary" data-action="attack">'+R(byId(u.id).skill,byId(u.id).skill_zhuyin)+'</button>',...(!b.gym&&!b.trainer?[button('捕捉','capture','secondary')]:[]),...(team().length>1?[button('更換夥伴','switch-panel','secondary')]:[]),button('屬性表','type-chart','secondary'),button('撤退','flee','secondary')),'battle');
  animateFighters();
  if(effect){let scene=$('dialog-body').querySelector('.battle-scene'),target=scene.querySelector(effect==='attack'?'.enemy':'.ally'),source=scene.querySelector(effect==='attack'?'.ally':'.enemy');
   source.classList.add('lunge');target.classList.add('shake');let spark=document.createElement('span');spark.className='spark';let fx=byId(effect==='attack'?u.id:b.enemy).animation;spark.textContent=({leaves:'❧',water:'◉',crystal:'◆',candy:'✿',ice:'❄',fire:'✦',rainbow:'✧',sand:'✦',moon:'☾',stars:'★'})[byId(effect==='attack'?u.id:b.enemy).fx]||'✦';spark.style.color=fx.color;scene.append(spark)}
@@ -189,22 +237,51 @@ function answer(i){
   locked=false;save();renderBattle();toast('捕捉失敗，再試一次');return;
  }
  if(!battle){locked=false;close();return}
- let b=battle,u=active();b.hp=Math.max(0,b.hp-Math.max(5,atk(u)+2-Math.floor((byId(b.enemy).stats.base_defense+(b.level-1)*byId(b.enemy).stats.defense_per_level)/6)));renderBattle('attack');
+ let b=battle,u=active(),enemy=byId(b.enemy),mult=window.ElementRules.multiplier(byId(u.id).element,enemy.element);
+ let base=Math.max(5,atk(u)+2-Math.floor((enemy.stats.base_defense+(b.level-1)*enemy.stats.defense_per_level)/6));
+ b.hp=Math.max(0,b.hp-Math.max(1,Math.round(base*mult)));
+ b.lastEffect=mult>1?'屬性有利':mult<1?'屬性不利':'屬性一般';renderBattle('attack');
  setTimeout(()=>{
   if(battle!==b){locked=false;return}
-  if(b.hp<=0){locked=false;winBattle();return}
-  u.hp=Math.max(0,u.hp-Math.max(2,Math.round(b.level*.45+2)));renderBattle('enemy');
-  setTimeout(()=>{locked=false;if(u.hp<=0){u.hp=maxHp(u);battle=null;save();updateHUD();show('回到休息站','<p>'+R('夥伴已恢復體力，休息後再挑戰吧。')+'</p>'+actions(button('繼續冒險','close')),'result')}else{save();updateHUD()}},320)
- },340);
+  if(b.hp<=0){locked=false;if(!trainerNext(b))winBattle();return}
+  enemyTurn(b,u);
+ },340)
 }
+function enemyTurn(b,u){
+ if(battle!==b){locked=false;return}
+ if(trainerSwitch(b,u)){locked=false;save();return}
+ let counter=window.ElementRules.multiplier(byId(b.enemy).element,byId(u.id).element);
+ u.hp=Math.max(0,u.hp-Math.max(1,Math.round((b.level*.45+2)*counter)));
+ b.lastEffect=counter>1?'對手屬性有利':counter<1?'對手屬性不利':'對手屬性一般';renderBattle('enemy');
+ setTimeout(()=>{locked=false;if(u.hp<=0){u.hp=maxHp(u);battle=null;save();updateHUD();show('回到休息站','<p>'+R('夥伴已恢復體力，休息後再挑戰吧。')+'</p>'+actions(button('繼續冒險','close')),'result')}else{save();updateHUD()}},320);
+}
+function switchPanel(){
+ if(!battle)return;
+ show('更換夥伴','<p>'+R('更換會讓對手行動一次。')+'</p><div class="grid-cards">'+team().map((u,i)=>
+ '<div class="tile-card">'+sprite(u.id)+'<strong>'+name(u.id)+'</strong><div>'+R(byId(u.id).element+'屬性')+'</div><div>HP '+u.hp+'/'+maxHp(u)+'</div>'+
+ (i&&u.hp>0?button('上場','switch-fighter','primary small','data-uid="'+esc(u.uid)+'"'):'')+'</div>').join('')+'</div>'+
+ actions(button('返回','back-battle','secondary')),'switch-fighter');
+}
+function typeChart(){
+ let rules=window.ElementRules;
+ show('屬性相剋表','<p>'+R('攻擊有利為一點五倍，不利為零點七五倍，相同屬性為零點八五倍，其餘為一倍。')+'</p>'+
+ rules.elements.map(e=>'<div class="list-row"><strong>'+R(e)+'</strong><span>'+R('剋制')+' '+R((rules.strongAgainst[e]||[]).join('、'))+'</span></div>').join('')+
+ actions(button('返回','close','secondary')),'type-chart');
+}
+
 function winBattle(){
  let b=battle,u=active(),id=b.enemy;gainXP(u,b.gym?35+state.map*7:12+Math.floor(b.level/2));state.bag.coins+=b.gym?30:8;state.bag.balls+=1;
- let earned=false;if(b.gym&&!state.badges.includes(state.map)){state.badges.push(state.map);state.unlocked=Math.min(9,Math.max(state.unlocked,state.map+1));earned=true}
- battle=null;save();updateHUD();show(earned?'獲得道館徽章':'對戰勝利','<div class="tile-card">'+sprite(id)+'<strong>'+name(id)+'</strong></div><p>'+R('夥伴獲得經驗值與獎勵。')+'</p>'+actions(button('繼續冒險','close')),'result');
+ let earned=false;
+ if(b.trainer){let key=trainerKey(b.trainer),first=!state.trainerWins.includes(key);
+  if(first){state.trainerWins.push(key);state.bag.coins+=15}else state.bag.coins+=4;
+ }
+ if(b.gym&&!state.badges.includes(state.map)){state.badges.push(state.map);state.unlocked=Math.min(9,Math.max(state.unlocked,state.map+1));earned=true}
+ battle=null;save();updateHUD();show(earned?'獲得道館徽章':b.trainer?'訓練家對戰勝利':'對戰勝利','<div class="tile-card">'+sprite(id)+'<strong>'+name(id)+'</strong></div><p>'+R('夥伴獲得經驗值與獎勵。')+'</p>'+actions(button('繼續冒險','close')),'result');
 }
 function interact(){
  if(mode||!world.nearby())return;let o=world.nearby();
  switch(o.kind){
+ case 'trainer':trainerPanel(world.trainers.find(t=>t.id===o.id));break;
  case 'npc':show('冒險夥伴','<p>'+R('到草叢尋找寶貝，挑戰道館就能開啟下一張地圖。')+'</p>'+actions(button(state.quests.includes(state.map)?'知道了':'接受任務','quest','primary'),button('關閉','close','secondary')),'npc');break;
  case 'home':show('村莊小屋','<p>'+R('歡迎來到冒險村莊。')+'</p>'+actions(button('知道了','close')),'home');break;
  case 'heal':show('休息站','<p>'+R('讓所有夥伴恢復體力。')+'</p>'+actions(button('恢復體力','heal'),button('離開','close','secondary')),'heal');break;
@@ -226,7 +303,10 @@ function dexPanel(){
  show('寶貝圖鑑','<p>'+R('已收集')+' '+seen.size+' / 500</p><div class="grid-cards">'+D.creatures.map(c=>'<div class="tile-card '+(seen.has(c.id)?'':'locked')+'">'+(seen.has(c.id)?sprite(c.id):'<div class="quiz-icon">?</div>')+'<strong>#'+String(c.id).padStart(3,'0')+'</strong>'+(seen.has(c.id)?name(c.id):R('尚未捕捉'))+'</div>').join('')+'</div>','dex');
 }
 function mapsPanel(){
- show('冒險地圖','<div class="grid-cards">'+D.maps.map((m,i)=>'<div class="tile-card '+(i>state.unlocked?'locked':'')+'"><div class="quiz-icon">'+(state.badges.includes(i)?'★':i<=state.unlocked?'◇':'🔒')+'</div><strong>'+R(m.name)+'</strong>'+(i<=state.unlocked?button(i===state.map?'目前位置':'前往','travel','secondary small','data-index="'+i+'" '+(i===state.map?'disabled':'')):'')+'</div>').join('')+'</div>','maps');
+ show('冒險地圖','<div class="grid-cards">'+D.maps.map((m,i)=>'<div class="tile-card '+(i>state.unlocked?'locked':'')+'"><div class="quiz-icon">'+(state.badges.includes(i)?'★':i<=state.unlocked?'◇':'🔒')+'</div><strong>'+R(m.name)+'</strong>'+(i<=state.unlocked?button(i===state.map?'目前位置':'前往','travel','secondary small','data-index="'+i+'" '+(i===state.map?'disabled':'')):'')+'</div>').join('')+'</div>'+
+ actions(button('屬性相剋表','type-chart','secondary'))+'<h3>'+R('環境探索')+'</h3>'+
+ world.zones.map((z,i)=>'<div class="list-row"><span>'+R(z.label[0],z.label[1])+' · '+R(z.element+'屬性')+'</span>'+button('前往','goto-zone','secondary small','data-index="'+i+'"')+'</div>').join('')+
+ '<h3>'+R('本地訓練家')+'</h3>'+world.trainers.map(t=>'<div class="list-row"><span>'+R(t.name,t.reading)+' · '+R(t.element+'屬性')+'</span>'+button('前往','goto-trainer','secondary small','data-id="'+t.id+'"')+'</div>').join(''),'maps');
 }
 const kindLabels={listen:'聽音選詞',picture:'看圖選詞',cloze:'克漏字',category:'詞語分類',order:'句子排序',reading:'短文閱讀',count:'數數',compare:'數字比較',add:'加法',subtract:'減法',word:'生活應用',clock:'時鐘',time:'時間',money:'錢幣',shape:'圖形',pattern:'規律'};
 function parentPanel(){
@@ -251,6 +331,20 @@ function resetConfirm(){show('重設進度','<p>'+R('確定要清除這個裝置
 document.addEventListener('click',e=>{
  let b=e.target.closest('[data-action]');if(!b||b.disabled||locked)return;let a=b.dataset.action,id=+b.dataset.id,i=+b.dataset.index,uid=b.dataset.uid;beep();
  switch(a){
+ case 'avatar':if(['boy','girl'].includes(b.dataset.value)){state.avatar=b.dataset.value;world.avatar=state.avatar;save();if(active())avatarPanel();else starter()}break;
+ case 'avatar-menu':if(active())avatarPanel();else starter();break;
+ case 'trainer-battle':beginTrainer(id);break;
+ case 'type-chart':typeChart();break;
+ case 'switch-panel':switchPanel();break;
+ case 'back-battle':renderBattle();break;
+ case 'switch-fighter':{
+  let u=team().find(x=>x.uid===uid&&x.hp>0);if(battle&&u&&u.uid!==state.team[0]){
+   state.team=[u.uid,...state.team.filter(x=>x!==u.uid)];save();updateHUD();locked=true;renderBattle();
+   let b=battle;setTimeout(()=>enemyTurn(b,u),340);
+  }break;
+ }
+ case 'goto-zone':{close();if(!world.routeToZone(i))toast('目前無法前往');else toast('前往探索');break}
+ case 'goto-trainer':{let t=world.trainers.find(t=>t.id===id);if(t){close();if(!world.route(Math.floor(t.x+.5),t.y))toast('目前無法前往');else toast('前往訓練家')}break}
  case 'starter':if(!state.owned.length&&[1,2,3].includes(id)){let u=unit(id);state.owned.push(u);state.team=[u.uid];mode='';$('overlay').hidden=true;save();updateHUD();toast('冒險開始')}break;
  case 'close':close();break;
  case 'interact':interact();break;
@@ -275,7 +369,7 @@ document.addEventListener('click',e=>{
  case 'potion':usePotion();bagPanel();break;
  case 'gym':beginEncounter(true);break;case 'fight':renderBattle();break;
  case 'attack':startQuiz('attack');break;
- case 'capture':if(state.bag.balls>0)startQuiz('capture');else toast('捕捉球不足');break;
+ case 'capture':if(battle&&(battle.gym||battle.trainer))break;if(state.bag.balls>0)startQuiz('capture');else toast('捕捉球不足');break;
  case 'flee':battle=null;close();toast('已離開對戰');break;
  case 'answer':answer(i);break;
  case 'speak':if(quiz&&!speak(quiz.q.speech||quiz.q.prompt,quiz.q.kind==='sentence'?'en-US':'zh-TW'))toast('語音無法使用');break;
@@ -285,7 +379,7 @@ document.addEventListener('click',e=>{
  case 'practice':startQuiz('practice');break;
  case 'wrong-review':{let q=state.stats.wrong.map(id=>questionById.get(id)).find(q=>q&&q.grade===state.settings.grade&&availableSubjects().includes(q.subject)&&(state.settings.subject==='all'||q.subject===state.settings.subject));if(q)startQuiz('practice',q);else toast('目前沒有錯題');break}
  case 'reset-confirm':resetConfirm();break;
- case 'reset':state=fresh();world.load(0);battle=null;quiz=null;mode='';save();updateHUD();starter();break;
+ case 'reset':state=fresh();world.avatar=state.avatar;world.load(0);battle=null;quiz=null;mode='';save();updateHUD();starter();break;
  case 'export':{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='adventure-save.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);break}
  }
 });
@@ -314,10 +408,11 @@ function frame(now){
  let dt=Math.min(.05,(now-last)/1000);last=now;
  if(!mode&&active()){
   let dx=+(keys.has('d')||keys.has('arrowright'))-+(keys.has('a')||keys.has('arrowleft'))+touch[0],dy=+(keys.has('s')||keys.has('arrowdown'))-+(keys.has('w')||keys.has('arrowup'))+touch[1];
+  world.updateTrainers(dt);
   let step=world.update(dt,dx,dy);
   if(step&&step.tile==='wild'){
    encounterCooldown=Math.max(0,encounterCooldown-1);
-   if(encounterCooldown===0&&Math.random()<.24){encounterCooldown=5;beginEncounter(false)}
+   if(encounterCooldown===0&&Math.random()<.24){encounterCooldown=5;beginEncounter(false,step.element)}
   }
   if(now-saveTime>1800){saveTime=now;save()}
  }

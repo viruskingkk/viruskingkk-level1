@@ -63,3 +63,9 @@ h1,h2,h3,p{margin:0}h1{font-size:25px;letter-spacing:.08em;line-height:1.3}.topb
 .grade-report{margin:12px 0;padding:10px 12px;border:1px solid #b9cbdc;border-radius:12px}
 .grade-report summary{cursor:pointer;font-weight:700}
 .setting .subject-choices{display:flex;flex-wrap:wrap;gap:7px}
+.avatar-choices{display:flex;justify-content:center;gap:12px;margin:12px 0 18px}
+.avatar-card{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:94px;padding:8px 14px;border:2px solid #b6cbe0;border-radius:14px;background:#edf6ff;color:#29425c;cursor:pointer}
+.avatar-card img,.trainer-portrait{width:76px;height:76px;object-fit:contain}
+.avatar-card.selected{border-color:#2683bd;background:#d8efff;box-shadow:0 0 0 2px #66b5e755}
+.element-match{display:flex;align-items:center;justify-content:center;gap:12px;padding:8px;border-radius:10px;background:#e1eff8;color:#284c68}
+.trainer-status{text-align:center;font-weight:700}

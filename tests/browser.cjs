@@ -44,7 +44,7 @@ const saveKey = 'creature-adventure-v1';
     assert.equal((await saved()).bag.balls, 14);
     // Place the saved player near the gym to exercise the full gym flow.
     const fixture = await saved();
-    fixture.position = {x: 35.5, y: 15.5};
+    fixture.position = {x: 59.5, y: 21.5};
     page = await browser.newPage({viewport: {width: 1280, height: 900}});
     page.on('pageerror', error => errors.push(String(error)));
     await page.addInitScript(({key, state}) => {
