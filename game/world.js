@@ -123,10 +123,17 @@ class World{
    }else if(r>.978){this.objects.push({x,y,kind:'rock'});block(x,y)}
   }
   this.objects.push(this.npc,this.portal);
-  this.trainers=Array.from({length:3},(_,i)=>{
-   let n=(index*3+i)%trainerNames.length,home=[8,33,60][i];
+  const posts=[[8,21],[33,22],[60,23],[15,12],[45,11],[53,32],[23,34],[39,32]];
+  this.trainers=posts.map(([home,y],i)=>{
+   // Find a nearby walkable tile if a map's terrain blocks this post.
+   let spot=null;
+   for(let r=0;r<=8&&!spot;r++)for(let dy=-r;dy<=r&&!spot;dy++)for(let dx=-r;dx<=r;dx++){
+    const x=home+dx,yy=y+dy;
+    if(this.passable(x,yy)){spot=[x,yy];break}
+   }
+   const n=(index*3+i)%trainerNames.length,x=spot?.[0]??26,yy=spot?.[1]??22;
    return {kind:'trainer',id:i,name:trainerNames[n][0],reading:trainerNames[n][1],
-    avatar:n%2?'girl':'boy',x:home,y:21+i,home,dir:1,phase:i*1.3,element:[primary,secondary,third][i]};
+    avatar:n%2?'girl':'boy',x,y:yy,home:x,dir:1,phase:i*1.3,element:[primary,secondary,third][i%3]};
   });
   this.player={x:26.5,y:22.5};this.camera={x:0,y:0};
  }

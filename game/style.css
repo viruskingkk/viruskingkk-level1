@@ -156,3 +156,30 @@ h1{font-size:32px}
  .element-chart th:first-child{grid-column:1/-1;border-radius:9px;background:#e0eaf6}
  .chart-mobile-label{display:block;font-size:14px;font-weight:700;margin-bottom:5px}
 }
+
+.team-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 20px}
+.team-slot{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;padding:10px 6px;border:2px solid #d0dfec;border-radius:14px;background:#f1f7fd;min-width:0}
+.team-slot.selected{border-color:#2783c4;background:#e1f2ff}
+.team-slot img,.evolution-step img{width:min(100px,100%);aspect-ratio:1;object-fit:contain}
+.team-slot .empty-slot{width:65px;height:65px;font-size:26px}
+.evolution-chain{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+.evolution-step{text-align:center;min-width:0;flex:1 1 100px;max-width:180px;background:#edf5fc;border-radius:12px;padding:8px}
+.evolution-step strong{display:block}
+.evolution-arrow{text-align:center;color:#3e6588;font-size:16px}
+.detail-art img{width:min(220px,100%);height:auto;aspect-ratio:1}
+.attack-fx,.attack-impact{position:absolute;pointer-events:none;z-index:4;color:var(--fx-color)}
+.attack-fx{top:43%;width:1px;height:1px;animation:fx-forward .32s ease-in both}
+.attack-fx.reverse{animation-name:fx-reverse}
+.attack-fx i{position:absolute;font-style:normal;font-size:clamp(18px,3vw,34px);text-shadow:0 0 8px var(--fx-color);transform:translate(calc((var(--i) - 2)*12px),calc((var(--i) - 2)*9px));opacity:.9}
+.attack-fx i:nth-child(even){font-size:17px;opacity:.7}
+.attack-impact{top:43%;width:44px;height:44px;border:5px solid var(--fx-color);border-radius:50%;animation:impact .16s .16s ease-out both}
+.attack-impact.right{left:75%}.attack-impact.left{left:25%}
+@keyframes fx-forward{from{left:25%;opacity:0}20%{opacity:1}to{left:75%;opacity:1}}
+@keyframes fx-reverse{from{left:75%;opacity:0}20%{opacity:1}to{left:25%;opacity:1}}
+@keyframes impact{from{transform:translate(-50%,-50%) scale(.3);opacity:1}to{transform:translate(-50%,-50%) scale(2.2);opacity:0}}
+@media(max-width:600px){
+ .team-slots{gap:5px}.team-slot{padding:6px 3px;font-size:15px}
+ .team-slot .small{font-size:14px;padding:5px}
+ .evolution-chain{gap:5px}.evolution-arrow{font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){.attack-fx,.attack-impact{display:none}}

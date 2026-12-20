@@ -9,11 +9,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.goto(url);await p.locator('[data-action="avatar"][data-value="girl"]').click();
   await p.locator('[data-action="starter"][data-id="1"]').click();
   let s=await state();assert.equal(s.avatar,'girl');s.position={x:33.5,y:22.5};
-  s.owned[0].level=50;s.owned[0].hp=999;
+  s.owned[0].level=50;s.owned[0].hp=170;
   s.owned.push({...s.owned[0],id:2,uid:'test-second'});s.team.push('test-second');
   await p.addInitScript(({key,s})=>localStorage.setItem(key,JSON.stringify(s)),{key,s});await p.reload();
   await action('interact');await action('trainer-battle');
-  await action('type-chart');assert.ok(await p.locator('#dialog-body .list-row').count()>=9);
+  await action('type-chart');assert.equal(await p.locator('.element-chart tbody tr').count(),10);
   await p.keyboard.press('Escape');await action('switch-panel');await action('switch-fighter');
   await p.waitForTimeout(800);assert.equal((await state()).team[0],'test-second');
   for(let i=0;i<15;i++){
@@ -26,7 +26,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await action('avatar-menu');await p.locator('[data-action="avatar"][data-value="boy"]').click();await action('close');
   assert.equal((await state()).avatar,'boy');
   await action('maps');assert.equal(await p.locator('[data-action="goto-zone"]').count(),5);
-  assert.equal(await p.locator('[data-action="goto-trainer"]').count(),3);
+  assert.equal(await p.locator('[data-action="goto-trainer"]').count(),8);
   await p.locator('[data-action="goto-zone"][data-index="1"]').click();
   assert.deepEqual(errors,[]);console.log('PASS avatar, trainer battle, switching, type chart and zone navigation');
  }finally{await browser.close()}

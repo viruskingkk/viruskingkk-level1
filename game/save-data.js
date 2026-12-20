@@ -18,9 +18,14 @@
    check(object(u)&&typeof u.uid==='string'&&/^[a-zA-Z0-9.-]{1,128}$/.test(u.uid)&&!uids.has(u.uid));
    const creature=context.creatures[u.id-1];
    check(integer(u.id,1,context.creatures.length)&&creature&&integer(u.level,1,50));
-   const maxHp=creature.stats.base_hp+(u.level-1)*creature.stats.hp_per_level;
+   let iv;
+   if(u.iv!=null){
+    check(object(u.iv)&&['hp','attack','defense'].every(k=>integer(u.iv[k],0,10)));
+    iv={hp:u.iv.hp,attack:u.iv.attack,defense:u.iv.defense};
+   }
+   const maxHp=creature.stats.base_hp+(u.level-1)*creature.stats.hp_per_level+(iv?.hp||0);
    check(integer(u.hp,0,maxHp)&&integer(u.xp));
-   uids.add(u.uid);return {uid:u.uid,id:u.id,level:u.level,hp:u.hp,xp:u.xp};
+   uids.add(u.uid);return {uid:u.uid,id:u.id,level:u.level,hp:u.hp,xp:u.xp,...(iv?{iv}:{})};
   });
   check(unique(s.team)&&s.team.every(id=>typeof id==='string'&&uids.has(id)));
   check(!out.owned.length||s.team.length>0);out.team=s.team.slice();
@@ -46,7 +51,7 @@
   out.stats.wrong=wrong.slice();
   out.quests=numbers(s.quests||[],9);
   const wins=s.trainerWins||[];
-  check(Array.isArray(wins)&&unique(wins)&&wins.every(v=>typeof v==='string'&&/^[0-9]-[0-2]$/.test(v)));
+  check(Array.isArray(wins)&&unique(wins)&&wins.every(v=>typeof v==='string'&&/^[0-9]-[0-7]$/.test(v)));
   out.trainerWins=wins.slice();
   check(object(s.settings)&&integer(s.settings.grade,1,6));
   const settings=s.settings;out.settings.grade=settings.grade;

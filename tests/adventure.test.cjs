@@ -6,7 +6,8 @@ test('larger maps have reachable mixed environments and trainers',()=>{
  for(let i=0;i<10;i++){
   const w=new World(i);
   assert.ok(new Set(w.zones.map(z=>z.element)).size>=3);
-  assert.equal(w.trainers.length,3);
+  assert.equal(w.trainers.length,8);
+  for(const t of w.trainers)assert.ok(w.route(Math.floor(t.x+.5),t.y),'unreachable trainer '+i+'-'+t.id);
   for(let z=0;z<w.zones.length;z++){
    assert.ok(w.routeToZone(z),'map '+i+' zone '+z);
    const last=w.path.at(-1);
