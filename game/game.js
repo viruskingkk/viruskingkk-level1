@@ -279,10 +279,22 @@ function switchPanel(){
  actions(button('返回','back-battle','secondary')),'switch-fighter');
 }
 function typeChart(){
- let rules=window.ElementRules;
+ const rules=window.ElementRules,
+  attack=R('攻擊屬性','ㄍㄨㄥ ㄐㄧˊ ㄕㄨˇ ㄒㄧㄥˋ'),
+  good=R('攻擊有利','ㄍㄨㄥ ㄐㄧˊ ㄧㄡˇ ㄌㄧˋ'),
+  bad=R('攻擊不利','ㄍㄨㄥ ㄐㄧˊ ㄅㄨˋ ㄌㄧˋ');
+ const rows=rules.elements.map(element=>{
+  const targets=mult=>rules.elements.filter(other=>rules.multiplier(element,other)===mult);
+  const list=mult=>R(targets(mult).join('、'))||'—';
+  return '<tr><th scope="row">'+R(element)+'</th>'+
+   '<td class="chart-good"><span class="chart-mobile-label">'+good+'</span>'+list(1.5)+'</td>'+
+   '<td class="chart-bad"><span class="chart-mobile-label">'+bad+'</span>'+list(.75)+'</td></tr>';
+ }).join('');
  show('屬性相剋表','<p>'+R('攻擊有利為一點五倍，不利為零點七五倍，相同屬性為零點八五倍，其餘為一倍。')+'</p>'+
- rules.elements.map(e=>'<div class="list-row"><strong>'+R(e)+'</strong><span>'+R('剋制')+' '+R((rules.strongAgainst[e]||[]).join('、'))+'</span></div>').join('')+
- actions(button('返回','close','secondary')),'type-chart');
+  '<div class="element-chart-wrap"><table class="element-chart"><thead><tr><th scope="col">'+attack+'</th>'+
+  '<th scope="col" class="chart-good">'+good+' × 1.5</th><th scope="col" class="chart-bad">'+bad+' × 0.75</th></tr></thead>'+
+  '<tbody>'+rows+'</tbody></table></div>'+
+  actions(button('返回','close','secondary')),'type-chart');
 }
 
 function winBattle(){
@@ -473,3 +485,4 @@ document.querySelectorAll('[data-zh]').forEach(el=>el.innerHTML=R(el.dataset.zh)
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
 $('settings-button').innerHTML=icon('settings');updateHUD();if(!active())starter();requestAnimationFrame(frame);
 })();
+

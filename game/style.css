@@ -137,3 +137,22 @@ h1{font-size:32px}
 .primary,.secondary,.danger{max-width:100%}
 .grid-cards{grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr))}
 .tile-card .primary,.tile-card .secondary{display:inline-flex}
+
+
+.element-chart-wrap{margin:12px 0}
+.element-chart{width:100%;border-collapse:separate;border-spacing:0 6px;text-align:left;font-size:20px}
+.element-chart th,.element-chart td{padding:10px 12px;vertical-align:middle;background:#f1f6fb}
+.element-chart th:first-child{border-radius:10px 0 0 10px}
+.element-chart td:last-child,.element-chart th:last-child{border-radius:0 10px 10px 0}
+.element-chart thead th{background:#e0eaf6;font-size:18px}
+.element-chart .chart-good{background:#e2f3e8;color:#245c3a}
+.element-chart .chart-bad{background:#fff0dc;color:#754718}
+.chart-mobile-label{display:none}
+@media(max-width:600px){
+ .element-chart,.element-chart tbody{display:block}
+ .element-chart thead{display:none}
+ .element-chart tr{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:10px 0}
+ .element-chart th,.element-chart td,.element-chart td:last-child{display:block;border-radius:9px;padding:8px;font-size:17px}
+ .element-chart th:first-child{grid-column:1/-1;border-radius:9px;background:#e0eaf6}
+ .chart-mobile-label{display:block;font-size:14px;font-weight:700;margin-bottom:5px}
+}
